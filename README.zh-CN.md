@@ -481,6 +481,26 @@ Git 模式同步符合规则的普通 Vault 文件，包含附件与删除，使
 
 欢迎提 Issue / PR。请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。安全问题见 [SECURITY.md](./SECURITY.md)。
 
+## 支持与交流
+
+如果这个插件帮到了你，欢迎自愿请我喝杯咖啡。打赏完全自愿，不影响功能使用和问题反馈。
+
+<table>
+  <tr>
+    <th align="center">微信</th>
+    <th align="center">支付宝</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/sponsor/wechat.png" alt="微信" width="180" /></td>
+    <td align="center"><img src="./docs/sponsor/alipay.png" alt="支付宝" width="180" /></td>
+  </tr>
+</table>
+
+- QQ：410561938
+- 邮箱：410561938@qq.com
+- 使用问题请优先提交 [Issues](https://github.com/yan-istart/IStart-Note-AI-Plugin/issues)
+- 更多说明见 [SUPPORT.md](./SUPPORT.md)
+
 ## 协议
 
 MIT。详见 [LICENSE](./LICENSE)。

@@ -450,6 +450,26 @@ Renames currently appear as deletion of the old path and addition of the new pat
 
 PRs and issues welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md). Security issues: [SECURITY.md](./SECURITY.md).
 
+## Support
+
+If this plugin helped you, you are welcome to buy me a coffee. Donations are voluntary and do not affect usage or issue support.
+
+<table>
+  <tr>
+    <th align="center">微信</th>
+    <th align="center">支付宝</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/sponsor/wechat.png" alt="微信" width="180" /></td>
+    <td align="center"><img src="./docs/sponsor/alipay.png" alt="支付宝" width="180" /></td>
+  </tr>
+</table>
+
+- QQ: 410561938
+- Email: 410561938@qq.com
+- Please file usage questions in [Issues](https://github.com/yan-istart/IStart-Note-AI-Plugin/issues)
+- Details: [SUPPORT.md](./SUPPORT.md)
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
