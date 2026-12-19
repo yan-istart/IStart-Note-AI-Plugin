@@ -1,16 +1,12 @@
 # IStart Notes (启点笔记)
 
-> Brand name: 启点笔记 (IStart Notes). The community store requires the `manifest.json` display name to stay **IStart-Note-AI**, so Obsidian settings and the store keep showing that name. The plugin ID `istart-note-ai` and the manual-install folder remain unchanged.
-
-<p align="center">
-  <strong>Turn your Obsidian vault into a personal knowledge system and writing studio.</strong>
-</p>
+Turn an Obsidian vault into a knowledge base you can question and a writing space you can continue. It is for people who already use Obsidian and want AI help with reading notes, drafting long-form text, annotating, and checking typos.
 
 <p align="center">
   <a href="./README.zh-CN.md">简体中文</a> ·
-  <a href="#feature-list">Feature list</a> ·
   <a href="#quick-start">Quick Start</a> ·
-  <a href="#entry-point-and-feature-consolidation-plan">Consolidation plan</a> ·
+  <a href="#what-do-you-want-to-do">What do you want to do</a> ·
+  <a href="#feature-list">Feature list</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#current-limitations">Current limitations</a>
 </p>
@@ -22,15 +18,59 @@
   <img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-1.7.2%2B-7C3AED">
 </p>
 
----
+Current version **2.9.2**. Minimum Obsidian version: **1.7.2**. The UI currently uses Chinese labels; English names below describe those controls.
 
-IStart Notes (启点笔记) is an Obsidian plugin built around three business scenarios: **Knowledge** (read in), **Writing** (write out), and **Auxiliary** (cross-device support). The community store listing and Obsidian settings keep the display name IStart-Note-AI.
+Search names: **启点笔记**, **IStart Notes**, **IStart-Note-AI**, and plugin id `istart-note-ai`. The community store lists the plugin as **IStart-Note-AI**. Searching only 启点笔记 may miss it. The store browse description comes from Obsidian's community plugin list and can lag behind this repository.
 
-- Knowledge: turn scattered notes into a searchable, interlinked knowledge system
-- Writing: turn ideas into works — web novels, papers, long-form articles — with shared and work-specific writing skills
-- Auxiliary: AI assistant, sidebar annotations, typo checking, document beautification, model settings, IStart Data Sync
+## What it does
 
-> Documentation reflects the current source tree. `package.json` and `manifest.json` declare version **2.8.6**; minimum Obsidian version: **1.7.2**. The UI currently uses Chinese labels; English names below describe those controls.
+- **Read in**: ask questions about the current note or the vault, and generate Q&A, concept pages, and reading projects.
+- **Write out**: continue, insert, or draft the next chapter, with outlines, characters, settings, and writing skills.
+- **Daily support**: sidebar annotations, typo locations, document cleanup, and optional data sync.
+
+This is not a plain Markdown editor. Q&A, continuation, and proofreading need your own API key.
+
+## Quick Start
+
+1. Install the plugin. See [Installation](#installation). The community store and settings page show **IStart-Note-AI**; that is IStart Notes.
+2. Open **Settings → IStart-Note-AI → 辅助 → AI 服务** and enter your API key. The settings page uses Chinese labels.
+3. Click the **启点笔记** ribbon icon, or run **打开启点笔记** from the command palette.
+4. Send a first request, for example: `总结当前笔记的三个要点`.
+
+If the assistant replies, installation and model setup succeeded.
+
+## What do you want to do
+
+| Goal | How to start |
+| --- | --- |
+| Ask about the current note or vault | Open the assistant in Q&A mode; use `@` to cite a note |
+| Continue from the cursor | Open a note and run Continue, or use the chapter status-bar button |
+| Annotate selected text | In editing mode, select text and run Add annotation or AI annotation |
+| Check typos | In editing mode, run 错别字甄别, then click a result to jump to the source |
+| Start a novel or long-form project | Use New work in the assistant task shortcuts |
+| Keep a consistent writing style | Put `SKILL.md` under `Skills/`, then rescan in Settings → Skill |
+
+## Installation
+
+### Community plugins
+
+Open **Settings → Community plugins → Browse** and search for **IStart-Note-AI**. Do not rely on 启点笔记 or IStart Notes as the store search term. If it appears, install and enable it. Otherwise use manual installation.
+
+### Manual
+
+Download `main.js`, `manifest.json`, and `styles.css` from [GitHub Release 2.9.2](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/tag/2.9.2) and place them in `<vault>/.obsidian/plugins/istart-note-ai/`. Then enable the plugin.
+
+### Build from source
+
+```bash
+npm ci
+npm run build
+# → dist/main.js, dist/manifest.json, dist/styles.css
+```
+
+> Brand name: 启点笔记 (IStart Notes). The community store requires the `manifest.json` display name to stay **IStart-Note-AI**. The plugin ID `istart-note-ai` and the manual-install folder remain unchanged.
+
+Run `npm run check:obsidian` for the official Obsidian recommended quality checks, including source, `manifest.json`, `package.json` and `LICENSE`. Warnings fail the check. `npm run ci` runs these checks, tests, type checking and the production build; GitHub CI and release builds use the same rules. See [quality checks](./docs/quality-checks.md) for scope and compatibility details.
 
 ---
 
@@ -173,42 +213,6 @@ Beautification, proofreading, knowledge-debt checks, annotation rewriting/sugges
 
 ---
 
-## Quick Start
-
-1. Install the plugin (see [Installation](#installation)).
-2. Go to **Settings → IStart-Note-AI → Auxiliary → AI Service** and enter your API key.
-3. Click the single **启点笔记** ribbon icon to open the AI assistant, or run **打开启点笔记** from Obsidian's command palette.
-4. Type a request in natural language, or expand **任务快捷入口** in the assistant composer.
-5. To take reading notes, select text and run **Add annotation** or **AI annotation**; switch to **批注** in the workspace to browse them.
-6. To standardize writing rules, add a `SKILL.md` under `Skills/`, then open **Settings → Skill → Rescan**.
-7. To check spelling, run **错别字甄别** in editing mode and click a sidebar suggestion to locate its source. A non-empty selection limits the check to that text. See the [walkthrough](#typo-checking-walkthrough).
-
----
-
-## Installation
-
-### Community plugins
-
-If **IStart-Note-AI** (brand name 启点笔记 / IStart Notes) appears in Settings → Community plugins → Browse, install and enable it there. Otherwise use manual installation or build from source.
-
-### Manual
-
-Download `main.js`, `manifest.json`, `styles.css` from a [GitHub Release](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases) and place them in `<vault>/.obsidian/plugins/istart-note-ai/`.
-
-> Build a source checkout before installation. Use release assets, or copy the files generated in `dist/` after building.
-
-### Build from source
-
-```bash
-npm ci
-npm run build
-# → dist/main.js, dist/manifest.json, dist/styles.css
-```
-
-Run `npm run check:obsidian` for the official Obsidian recommended quality checks, including source, `manifest.json`, `package.json` and `LICENSE`. Warnings fail the check. `npm run ci` runs these checks, tests, type checking and the production build; GitHub CI and release builds use the same rules. See [quality checks](./docs/quality-checks.md) for scope and compatibility details.
-
----
-
 ## Configuration
 
 Default AI settings: Base URL `https://api.deepseek.com`, model `deepseek-flash`, output style `knowledge-base`. Enter the root URL without a trailing slash or `/v1/chat/completions`, since the client appends that suffix.
@@ -227,7 +231,7 @@ Settings are organized into nine tabs:
 | **Interface** | Floating toolbar toggle, show on selection, cursor-idle trigger, mobile enable |
 | **Data Sync** | IStart Data Sync toggle, sync mode and rules, Baidu Pan configuration, cross-device configuration transfer |
 | **Terminal** | Default location, macOS terminal app, Linux terminal template, embedded-terminal backend management (desktop only) |
-| **Auxiliary** | API key, Base URL, model, output style |
+| **辅助** | API key, Base URL, model, output style |
 
 **IStart Data Sync** is the feature name; Baidu Pan is its currently supported storage service. **Settings → Data Sync** separates:
 
@@ -313,7 +317,7 @@ OpenCode can also use `"skills": ["./Skills"]`. Then open **Settings → Skill �
 
 ### Typo checking walkthrough
 
-1. Configure your API key under **Settings → IStart-Note-AI → Auxiliary → AI Service**, open a Markdown note, and switch to editing mode.
+1. Configure your API key under **Settings → IStart-Note-AI → 辅助 → AI 服务**, open a Markdown note, and switch to editing mode.
 2. Clear the selection to check the whole note, or select the passage you want to check.
 3. Run **错别字甄别** from Obsidian's command palette, the editor context menu, or the assistant's **校对** shortcut. Long notes are checked in chunks; the conversation shows task status and supports stopping.
 4. Click **查看校对定位** in the conversation to review the original text → correction list, for example `再接再励 → 再接再厉`, with its source line and column. Click a suggestion to open the original note and select the text. If that note is now in reading mode, navigation switches it back to editing mode.

@@ -1,16 +1,12 @@
 # 启点笔记
 
-> 品牌名:启点笔记(IStart Notes)。受社区商店校验约束,`manifest.json` 显示名保持 **IStart-Note-AI**,Obsidian 设置页与社区商店中仍显示该名;插件 ID `istart-note-ai`、手动安装目录与历史数据不受影响。
-
-<p align="center">
-  <strong>把 Obsidian 变成你的个人知识系统与写作空间。</strong>
-</p>
+把 Obsidian 仓库变成可问答的知识库和可续写的写作空间。适合已经在用 Obsidian、希望用 AI 读笔记、写长文、做批注和查错别字的人。
 
 <p align="center">
   <a href="./README.en.md">English</a> ·
-  <a href="#功能清单">功能清单</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="#入口与功能聚合规划">入口聚合规划</a> ·
+  <a href="#我想做什么">我想做什么</a> ·
+  <a href="#功能清单">功能清单</a> ·
   <a href="#隐私说明">隐私说明</a> ·
   <a href="#当前限制">当前限制</a>
 </p>
@@ -22,27 +18,58 @@
   <img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-1.7.2%2B-7C3AED">
 </p>
 
----
+当前版本 **2.9.2**，最低支持 Obsidian **1.7.2**。完整英文说明见 [README.en.md](./README.en.md)。
 
-启点笔记(IStart Notes)是一个面向 Obsidian 的 AI 插件,围绕三大业务场景:**知识**(读进来)、**写作**(写出去)、**辅助**(跨设备支撑)。
+搜索时可用这些名字：**启点笔记**、**IStart Notes**、**IStart-Note-AI**、插件 ID `istart-note-ai`。社区商店里的上架名是 **IStart-Note-AI**。只搜「启点笔记」可能找不到。商店列表里的简介来自 Obsidian 社区插件目录，可能落后于本仓库的说明。
 
-- 知识:把零散笔记变成可检索、可关联的知识系统
-- 写作:把灵感变成作品——网文小说、论文、长文，并支持写作 Skill
-- 辅助:AI 助手、侧边栏批注、错别字甄别、文档美化、模型设置、IStart 数据同步
+## 它能帮你做什么
 
----
+- **读进来**：针对当前笔记或整个仓库提问，生成问答、概念页和阅读项目。
+- **写出去**：续写、插写、生成下一章，管理大纲、角色和设定，并可用写作 Skill 约束文风。
+- **日常辅助**：侧栏批注、错别字定位、文档美化，以及可选的数据同步。
 
-## English
+不适合：只想要一个不接 AI 服务的普通 Markdown 编辑器。问答、续写、校对都需要你自己配置 API Key。
 
-IStart Notes is an Obsidian plugin built around three business scenarios: **Knowledge** (read in), **Writing** (write out), and **Auxiliary** (cross-device support).
+## 快速开始
 
-- **Knowledge** — turn scattered notes into a searchable, interlinked knowledge system: Q&A generation, concept pages, reading project templates, vault Q&A with source citations, and a knowledge-debt dashboard.
-- **Writing** — turn ideas into works (web novels, papers, long-form articles): generate outlines, characters, and world settings; continue writing from the cursor with setting injection; generate the next chapter; import existing manuscripts (split, classify, clean) without touching the originals.
-- **Auxiliary** — AI assistant, sidebar annotations, typo checking with source navigation, configurable chat-completions endpoint with built-in DeepSeek model choices, multiple output styles, and optional IStart Data Sync with Baidu Pan storage.
+1. 安装插件，见下方[安装](#安装)。商店和设置页里显示的名字是 **IStart-Note-AI**，这就是启点笔记。
+2. 打开 **设置 → IStart-Note-AI → 辅助 → AI 服务**，填入 API Key。
+3. 点击左侧 **启点笔记** 图标，或在命令面板运行「打开启点笔记」。
+4. 在助手里输入第一句，例如：`总结当前笔记的三个要点`。
 
-For the full English documentation see [README.en.md](./README.en.md).
+看到助手回复，就说明安装和模型配置已经成功。
 
-> 本文按当前源码实现整理。`package.json` 与 `manifest.json` 标注版本为 **2.8.6**,最低支持 **Obsidian 1.7.2**。
+## 我想做什么
+
+| 目标 | 怎么开始 |
+| --- | --- |
+| 问当前笔记或仓库里的内容 | 打开助手，用问答模式提问；可用 `@` 引用笔记 |
+| 从光标处继续写 | 打开笔记，运行「续写」，或点章节状态栏的「续写」 |
+| 给选中文字加批注 | 编辑模式下选中文字，运行「添加批注」或「AI 批注」 |
+| 检查错别字 | 编辑模式下运行「错别字甄别」，再点结果定位原文 |
+| 新建小说或长文项目 | 在助手任务快捷入口选择「新建作品」 |
+| 统一文风和写作规范 | 在 `Skills/` 下放置 `SKILL.md`，到设置 → Skill 重新扫描 |
+
+更细的操作见[使用](#使用)和[错别字甄别使用步骤](#错别字甄别使用步骤)。
+
+## 安装
+
+### 社区插件商店
+
+打开 **设置 → 第三方插件 → 浏览**，搜索 **IStart-Note-AI**。不要只搜「启点笔记」或「IStart Notes」。能搜到就安装并启用。搜不到时改用手动安装。
+
+### 手动安装
+
+从 [GitHub Release 2.9.2](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/tag/2.9.2) 下载 `main.js`、`manifest.json`、`styles.css`，放入 `<Vault>/.obsidian/plugins/istart-note-ai/`，然后在第三方插件中启用。
+
+### 从源码构建
+
+```bash
+npm ci && npm run build
+# → dist/main.js, dist/manifest.json, dist/styles.css
+```
+
+> 品牌名是启点笔记（IStart Notes）。受社区商店校验约束，`manifest.json` 显示名保持 **IStart-Note-AI**。插件 ID `istart-note-ai`、手动安装目录和历史数据不受影响。
 
 ---
 
@@ -197,39 +224,6 @@ For the full English documentation see [README.en.md](./README.en.md).
 - 写作 Skill 只注入 `SKILL.md` 正文；`references/` 与 `scripts/` 不会由插件自动读取或执行。Codex/OpenCode 的自动调用依赖 `description`，不能保证每次触发。`.agents` 为隐藏目录，当前插件的 Git 同步默认不同步隐藏路径，建议把 `Skills/` 作为可见主目录。
 - 悬浮工具栏目前只覆盖编辑模式，阅读模式仍使用 Obsidian 原生菜单；移动端默认关闭，避免与原生选区菜单、选区手柄和键盘工具栏重叠。光标空闲入口默认关闭。
 - 内嵌终端仅桌面端可用：需要本机 Node.js 24+；首次使用会从本仓库 Release 下载终端服务包（含各平台预编译 PTY 后端），服务只监听 127.0.0.1，鉴权令牌保存在 `~/.istart-terminal/config.json`，终端命令与输出不离开本机。macOS App Store 沙盒版本仍可用「打开系统终端」兜底。
-
----
-
-## 快速开始
-
-1. 安装插件(见[安装](#安装))。
-2. 进入**设置 → IStart-Note-AI → 辅助 → AI 服务**,输入 API Key。
-3. 点击左侧 **启点笔记** 图标进入 AI 助手，或从 Obsidian 命令面板运行「打开启点笔记」。
-4. 用自然语言输入指令，或展开助手输入区的「任务快捷入口」，新建作品或续写章节。
-5. 想边读边记时，选中文字后运行「添加批注」或「AI 批注」；在侧栏顶部切换到「批注」查看列表。
-6. 想统一写作规范时，在 `Skills/` 下创建 `SKILL.md`，再到设置 → **Skill** 点击「重新扫描」。
-7. 想检查错别字时，在编辑模式运行「错别字甄别」，从右侧列表点击建议定位原文；有选区时只检查所选文字。详见 [使用步骤](#错别字甄别使用步骤)。
-
----
-
-## 安装
-
-### 社区插件商店
-
-若在设置 → 第三方插件 → 浏览中可以搜索到 **IStart-Note-AI**(品牌名「启点笔记 / IStart Notes」),可直接安装并启用;否则使用手动安装或源码构建。
-
-### 手动安装
-
-从 [GitHub Release](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases) 下载 `main.js`、`manifest.json`、`styles.css`,放入 `<Vault>/.obsidian/plugins/istart-note-ai/`。
-
-> 克隆源码后需自行构建；可使用 Release 资产，或复制源码构建生成的 `dist/` 文件。
-
-### 从源码构建
-
-```bash
-npm ci && npm run build
-# → dist/main.js, dist/manifest.json, dist/styles.css
-```
 
 ---
 
