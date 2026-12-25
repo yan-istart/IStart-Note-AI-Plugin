@@ -18,3 +18,13 @@ export function normalizePath(path: string): string {
 }
 
 export async function requestUrl(): Promise<never> { throw new Error("Unexpected real network request in tests"); }
+
+// Host base classes referenced by the knowledge-card board and command picker.
+export class MarkdownRenderChild {
+  constructor(public containerEl: HTMLElement) {}
+}
+export class FuzzySuggestModal<T> {
+  constructor(public app: unknown) {}
+  setPlaceholder(_placeholder: string) {}
+  open() {}
+}

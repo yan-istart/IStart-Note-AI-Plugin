@@ -12,6 +12,12 @@ import { loadBaiduSyncConfig } from "./types";
 import { registerAllActions } from "./actions/registry";
 import { ALL_ACTIONS } from "./actions/definitions";
 import { KnowledgeIndexService } from "./core/knowledge";
+import { mountKnowledgeCardBoard, KnowledgeCardMapPicker } from "./features/knowledge-cards/KnowledgeCardBoard";
+import { KNOWLEDGE_STUDIO_VIEW, KnowledgeStudioView, openKnowledgeStudio } from "./features/knowledge-cards/KnowledgeStudioView";
+import { CardSetupModal, VisualizeSelectionModal } from "./features/knowledge-cards/KnowledgeStudioActions";
+import { BatchCardSetupModal } from "./features/knowledge-cards/BatchCardSetupModal";
+import { mountVisualBlock } from "./features/knowledge-cards/VisualBlockRenderer";
+import { registerCardReadingMode } from "./features/knowledge-cards/CardReadingMode";
 import { frontmatterOf, fmString } from "./util/frontmatter";
 import { ImportModal } from "./features/writing/import/ImportModal";
 import { registerQuickIcons } from "./ui/icons";
@@ -90,8 +96,35 @@ export default class DeepSeekPlugin extends Plugin {
     this.addCommand({ id: "ai-assistant-quick", name: "打开 AI 助手（兼容快捷命令）", callback: () => this.openQuickAssistant() });
     this.addCommand({ id: "vault-qa-quick", name: "打开知识库问答（兼容快捷命令）", callback: () => this.openVaultQAQuick() });
 
-    // Build knowledge index
     this.knowledgeIndex = new KnowledgeIndexService(this.app, (path) => this.skillRegistry.isSkillPath(path) || this.publishing.store.inside(path));
+    // 知识工作台与普通 Markdown 共享同一索引、渲染契约和笔记。
+    this.registerView(KNOWLEDGE_STUDIO_VIEW, leaf => new KnowledgeStudioView(leaf, this));
+    this.addCommand({ id: "open-knowledge-studio", name: "打开知识工作台", callback: () => {
+      const file = this.app.workspace.getActiveFile();
+      const domain = file ? this.knowledgeIndex.get(file.path)?.domain : undefined;
+      void openKnowledgeStudio(this, domain).catch(error => new Notice(String(error)));
+    } });
+    this.addCommand({ id: "register-knowledge-card", name: "将当前笔记登记为知识卡", checkCallback: checking => {
+      const file = this.app.workspace.getActiveFile();
+      if (!file || file.extension !== "md") return false;
+      if (!checking) new CardSetupModal(this.app, this.knowledgeIndex, file).open();
+      return true;
+    } });
+    this.addCommand({ id: "batch-register-knowledge-cards", name: "批量登记已有概念笔记", callback: () => new BatchCardSetupModal(this).open() });
+    this.addCommand({ id: "visualize-knowledge-selection", name: "将选中文本图表化", editorCheckCallback: (checking, editor) => {
+      const selection = editor.getSelection();
+      const file = this.app.workspace.getActiveFile();
+      if (!selection.trim() || !file) return false;
+      if (!checking) new VisualizeSelectionModal(this, editor, selection, editor.getValue(), file.path).open();
+      return true;
+    } });
+    this.registerMarkdownCodeBlockProcessor("istart-visual", (source, el) => mountVisualBlock(source, el));
+    // Visual card dashboard uses the existing knowledge index and native Markdown links.
+    this.registerMarkdownCodeBlockProcessor("istart-knowledge-cards", (source, el, ctx) => mountKnowledgeCardBoard(source, el, ctx, this.app, this.knowledgeIndex, domain => { void openKnowledgeStudio(this, domain).catch(error => new Notice(String(error))); }));
+    this.addCommand({ id: "open-knowledge-card-map", name: "打开知识卡图谱", callback: () => new KnowledgeCardMapPicker(this.app, this.knowledgeIndex).open() });
+    registerCardReadingMode(this);
+
+    // Build knowledge index
     this.app.workspace.onLayoutReady(() => {
       this.knowledgeIndex.rebuild();
     });

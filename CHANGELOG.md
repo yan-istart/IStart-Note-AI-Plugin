@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Knowledge Workbench
+- Add a metadata-driven domain atlas, topic previews, searchable cards, a prerequisite learning path and a full Markdown reading view.
+- Add versioned knowledge card properties, local registration and batch preview for existing concept notes, and structured visual blocks with local validation; preserve the original Markdown.
+- Add actual desktop and responsive screenshots, including existing Agent, writing, annotations, publishing, local Git diff and terminal features.
+
 ### Fixed
 - Address the 2.8.4 behavior review: remove plugin/config-file backup and desktop publishing service installation and process execution. Publishing connects to independently deployed services; companion service release assets remain separate from the plugin bundle. Preserve local endpoint/access-token settings and exclude legacy plugin backups during restore.
 - Resolve community scorecard warnings: load ES2019 library types, validate untrusted Agent/import data, type Git filesystem calls, use Obsidian DOM helpers and cross-window checks, and remove unnecessary assertions, escapes, unused code, and CSS `!important`.

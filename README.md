@@ -6,6 +6,7 @@ Turn an Obsidian vault into a knowledge base you can question and a writing spac
   <a href="./README.zh-CN.md">简体中文</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#what-do-you-want-to-do">What do you want to do</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#feature-list">Feature list</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#current-limitations">Current limitations</a>
@@ -21,6 +22,10 @@ Turn an Obsidian vault into a knowledge base you can question and a writing spac
 Current version **2.9.2**. Minimum Obsidian version: **1.7.2**. The UI currently uses Chinese labels; English names below describe those controls.
 
 Search names: **启点笔记**, **IStart Notes**, **IStart-Note-AI**, and plugin id `istart-note-ai`. The community store lists the plugin as **IStart-Note-AI**. Searching only 启点笔记 may miss it. The store browse description comes from Obsidian's community plugin list and can lag behind this repository.
+
+[![Knowledge Workbench domain atlas with topic cards, relationships and suggested learning paths](./docs/screenshots/knowledge-desktop-overview.png)](./docs/screenshots/knowledge-desktop-overview.png)
+
+> **Development preview based on 2.9.2:** the Knowledge Workbench is an upcoming feature, not included in the released 2.9.2 package. These are screenshots from the running source build. Select an image for its full size.
 
 ## What it does
 
@@ -74,6 +79,42 @@ Run `npm run check:obsidian` for the official Obsidian recommended quality check
 
 ---
 
+## Screenshots
+
+### Knowledge Workbench (development preview)
+
+Browse topic groups, learning paths and linked knowledge, then open a full Markdown reading view with the command **打开知识工作台** (Open Knowledge Workbench). Rerank and MMR are example educational cards; they do not imply that Vault Q&A uses those retrieval algorithms. See [knowledge cards](./docs/knowledge-cards.md).
+
+| Visual knowledge card | In-depth reading |
+| --- | --- |
+| [![Rerank flow, before-and-after ranking and comparison table](./docs/screenshots/knowledge-desktop-visualizations.png)](./docs/screenshots/knowledge-desktop-visualizations.png) | [![MMR formula, worked example and related concepts](./docs/screenshots/knowledge-desktop-reading.png)](./docs/screenshots/knowledge-desktop-reading.png) |
+
+#### Responsive layout
+
+<p align="center">
+  <a href="./docs/screenshots/knowledge-mobile-overview.png"><img src="./docs/screenshots/knowledge-mobile-overview.png" alt="Two-column narrow domain atlas" width="245"></a>
+  <a href="./docs/screenshots/knowledge-mobile-topic.png"><img src="./docs/screenshots/knowledge-mobile-topic.png" alt="Narrow topic detail and concept relationships" width="245"></a>
+  <a href="./docs/screenshots/knowledge-mobile-reading.png"><img src="./docs/screenshots/knowledge-mobile-reading.png" alt="Narrow card reading view, vertical flow and ranking" width="245"></a>
+</p>
+
+*Left to right: domain, topic, card. Captured in a 390 × 844 responsive viewport in desktop Obsidian, not native iOS or Android screenshots.*
+
+### Existing core features
+
+Captured in a separate demonstration vault with fictional notes, sessions and writing projects. No external model was called, no content was published, and no cloud data was synchronized.
+
+| Agent and Vault Q&A | Writing and story enactment |
+| --- | --- |
+| [![Illustrative saved session with source citations, execution steps and pending change](./docs/screenshots/agent-desktop.png)](./docs/screenshots/agent-desktop.png) | [![Fictional chapter, cast and story enactment configuration](./docs/screenshots/writing-desktop.png)](./docs/screenshots/writing-desktop.png) |
+
+| Annotations and source navigation | Content distribution |
+| --- | --- |
+| [![Highlight, annotation list, source selection and floating shortcuts](./docs/screenshots/annotations-desktop.png)](./docs/screenshots/annotations-desktop.png) | [![Local draft preview, cover and disconnected target-platform accounts](./docs/screenshots/publishing-desktop.png)](./docs/screenshots/publishing-desktop.png) |
+
+| Data sync and local Git diff | Embedded desktop terminal |
+| --- | --- |
+| [![Line-by-line comparison against a demonstration Git snapshot, not cloud sync](./docs/screenshots/sync-desktop.png)](./docs/screenshots/sync-desktop.png) | [![Connected terminal listing files in the demonstration writing directory](./docs/screenshots/terminal-desktop.png)](./docs/screenshots/terminal-desktop.png) |
+
 ## Feature list
 
 Implemented features are grouped below by capability. AI capabilities run as tools inside the assistant, using inline shortcuts, existing commands or natural-language requests. Items marked **Agent conversation** are available through natural-language requests in the assistant.
@@ -107,6 +148,10 @@ Implemented features are grouped below by capability. AI capabilities run as too
 - **Skill overview panel** — expand 写作 Skill in the composer to review discovered skills, their on/off state, and this turn's expected injection; rows jump to Skill settings, with an inline rescan.
 
 ### Knowledge and reading
+
+- **Knowledge Workbench (development preview)** — dynamic domain atlas, searchable cards, typed relationships and prerequisite-based learning paths.
+- **Visual knowledge cards (development preview)** — flows, timelines, ranking comparisons, charts, tables and formulas, with a responsive layout and editable original Markdown.
+- **Card authoring (development preview)** — create domains and cards, edit metadata, batch-register existing concept notes after preview, and turn selected text into visual blocks. See [knowledge cards](./docs/knowledge-cards.md).
 
 - **Vault QA** — retrieve related vault notes and answer with `[[source]]` references.
 - **Question classification** — distinguish new, refinement, and expansion questions.

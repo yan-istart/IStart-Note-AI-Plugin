@@ -6,6 +6,7 @@
   <a href="./README.en.md">English</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#我想做什么">我想做什么</a> ·
+  <a href="#界面截图">界面截图</a> ·
   <a href="#功能清单">功能清单</a> ·
   <a href="#隐私说明">隐私说明</a> ·
   <a href="#当前限制">当前限制</a>
@@ -21,6 +22,10 @@
 当前版本 **2.9.2**，最低支持 Obsidian **1.7.2**。完整英文说明见 [README.en.md](./README.en.md)。
 
 搜索时可用这些名字：**启点笔记**、**IStart Notes**、**IStart-Note-AI**、插件 ID `istart-note-ai`。社区商店里的上架名是 **IStart-Note-AI**。只搜「启点笔记」可能找不到。商店列表里的简介来自 Obsidian 社区插件目录，可能落后于本仓库的说明。
+
+[![启点知识工作台领域全景：按主题分组、关联和学习路径](./docs/screenshots/knowledge-desktop-overview.png)](./docs/screenshots/knowledge-desktop-overview.png)
+
+> **开发版预览（基于 2.9.2）**：知识工作台是未发布的新功能，以下均为当前源码构建的真实 Obsidian 界面。点击截图可查看原图。
 
 ## 它能帮你做什么
 
@@ -73,6 +78,42 @@ npm ci && npm run build
 
 ---
 
+## 界面截图
+
+### 知识工作台（开发版）
+
+按领域浏览主题、学习路径与关联知识；通过「打开知识工作台」进入完整 Markdown 阅读视图。Rerank、MMR 是示例知识卡的可视化解释，并不表示插件的 Vault 问答采用这些检索算法。详见[知识卡说明](./docs/knowledge-cards.md)。
+
+| 图表化知识卡 | 深度阅读 |
+| --- | --- |
+| [![Rerank 流程、排序前后对照、概念对比](./docs/screenshots/knowledge-desktop-visualizations.png)](./docs/screenshots/knowledge-desktop-visualizations.png) | [![MMR 数学公式、手算例子和关联知识](./docs/screenshots/knowledge-desktop-reading.png)](./docs/screenshots/knowledge-desktop-reading.png) |
+
+#### 响应式布局
+
+<p align="center">
+  <a href="./docs/screenshots/knowledge-mobile-overview.png"><img src="./docs/screenshots/knowledge-mobile-overview.png" alt="窄屏领域全景双列主题" width="245"></a>
+  <a href="./docs/screenshots/knowledge-mobile-topic.png"><img src="./docs/screenshots/knowledge-mobile-topic.png" alt="窄屏主题详情与概念关联" width="245"></a>
+  <a href="./docs/screenshots/knowledge-mobile-reading.png"><img src="./docs/screenshots/knowledge-mobile-reading.png" alt="窄屏单卡阅读及纵向流程" width="245"></a>
+</p>
+
+*从左到右：领域全景、主题详情、单卡阅读。实际 390 × 844 桌面 Obsidian 响应式视口，非原生 iOS 或 Android 真机。*
+
+### 原有核心功能
+
+以下截图来自独立演示 Vault，使用虚构笔记、会话和项目；未发送外部模型请求、未向平台发布、未同步云端存储。
+
+| Agent 与知识库问答 | 写作与小说演绎 |
+| --- | --- |
+| [![示例会话、引用、执行记录与待应用修改](./docs/screenshots/agent-desktop.png)](./docs/screenshots/agent-desktop.png) | [![示例小说章节、角色卡和演绎设置](./docs/screenshots/writing-desktop.png)](./docs/screenshots/writing-desktop.png) |
+
+| 批注与原文定位 | 图文分发 |
+| --- | --- |
+| [![笔记高亮批注、原文定位和选区工具栏](./docs/screenshots/annotations-desktop.png)](./docs/screenshots/annotations-desktop.png) | [![本地稿件预览、封面和未连接的平台账号](./docs/screenshots/publishing-desktop.png)](./docs/screenshots/publishing-desktop.png) |
+
+| 数据同步与本地差异 | 桌面内嵌终端 |
+| --- | --- |
+| [![演示 Git 快照与当前章节的逐行增删对比，不代表云端已同步](./docs/screenshots/sync-desktop.png)](./docs/screenshots/sync-desktop.png) | [![内嵌终端连接演示目录并实际列出文件](./docs/screenshots/terminal-desktop.png)](./docs/screenshots/terminal-desktop.png) |
+
 ## 功能清单
 
 以下按能力分类列出已实现功能。AI 能力统一通过助手的 Agent 工具执行，可使用任务快捷入口、已有命令或自然语言发起。
@@ -108,6 +149,10 @@ npm ci && npm run build
 - **Skill 状态面板**：助手输入区可展开「写作 Skill」折叠条，查看已发现技能、启停状态与本轮预计注入的技能；点击条目或「管理 Skill」进入设置，也可就地重新扫描。
 
 ### 知识管理与阅读
+
+- **知识工作台（开发版）**：动态领域全景、可搜索的知识卡、类型化关联及基于前置关系的学习路径。
+- **可视化知识卡（开发版）**：流程、时序、排名对照、图表、表格与公式，支持窄屏自适应；原始 Markdown 始终可编辑。
+- **知识卡编辑（开发版）**：新建领域及卡片，编辑属性，预览后批量登记已有概念笔记，并将选中文本图表化。详见[知识卡说明](./docs/knowledge-cards.md)。
 
 - **知识库问答**：检索 Vault 中的相关笔记，回答附带 `[[来源]]` 引用。
 - **知识问题分类**：识别新问题、深化问题和扩展问题。

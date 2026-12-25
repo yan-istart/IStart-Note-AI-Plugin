@@ -1,5 +1,6 @@
 import { App, TFile, CachedMetadata } from "obsidian";
 import { frontmatterOf } from "../../util/frontmatter";
+import { CardMetadata, parseCardMetadata } from "./KnowledgeCards";
 
 /**
  * A single indexed vault entry.
@@ -18,6 +19,7 @@ export interface IndexEntry {
   backlinks: string[];           // populated after full scan
   concepts: string[];            // frontmatter.concepts (for questions)
   mtime: number;
+  card?: CardMetadata;          // visual knowledge card metadata, optional
 }
 
 export interface SearchResult {
@@ -252,6 +254,7 @@ export class KnowledgeIndexService {
       backlinks: this.entries.get(file.path)?.backlinks ?? [],
       concepts,
       mtime: file.stat.mtime,
+      card: parseCardMetadata(fm),
     };
 
     this.entries.set(file.path, entry);
