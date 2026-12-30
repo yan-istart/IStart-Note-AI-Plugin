@@ -2,6 +2,8 @@ import { DEFAULT_AGENT_SETTINGS, type AgentSettings } from "./core/agent/types";
 import { DEFAULT_PUBLISHING_SETTINGS, type PublishingSettings } from "./core/publishing/types";
 import { DEFAULT_TERMINAL_SETTINGS, type TerminalSettings } from "./features/terminal/types";
 export interface DeepSeekSettings {
+  /** 本地知识阅读器收藏的笔记路径。 */
+  knowledgeReaderFavorites?: string[];
   publishing: PublishingSettings;
   agent: AgentSettings;
   terminal: TerminalSettings;

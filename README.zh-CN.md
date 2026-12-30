@@ -19,13 +19,13 @@
   <img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-1.7.2%2B-7C3AED">
 </p>
 
-当前版本 **2.9.2**，最低支持 Obsidian **1.7.2**。完整英文说明见 [README.en.md](./README.en.md)。
+当前版本 **3.1.0**，最低支持 Obsidian **1.7.2**。完整英文说明见 [README.en.md](./README.en.md)。
 
 搜索时可用这些名字：**启点笔记**、**IStart Notes**、**IStart-Note-AI**、插件 ID `istart-note-ai`。社区商店里的上架名是 **IStart-Note-AI**。只搜「启点笔记」可能找不到。商店列表里的简介来自 Obsidian 社区插件目录，可能落后于本仓库的说明。
 
 [![启点知识工作台领域全景：按主题分组、关联和学习路径](./docs/screenshots/knowledge-desktop-overview.png)](./docs/screenshots/knowledge-desktop-overview.png)
 
-> **开发版预览（基于 2.9.2）**：知识工作台是未发布的新功能，以下均为当前源码构建的真实 Obsidian 界面。点击截图可查看原图。
+> **知识工作台**：3.1.0 提供普通 Markdown 与知识卡的响应式离线阅读、G6 图谱与 ECharts 图表。下方截图来自较早的实际构建；新版布局通过「打开知识工作台」进入。
 
 ## 它能帮你做什么
 
@@ -65,7 +65,7 @@
 
 ### 手动安装
 
-从 [GitHub Release 2.9.2](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/tag/2.9.2) 下载 `main.js`、`manifest.json`、`styles.css`，放入 `<Vault>/.obsidian/plugins/istart-note-ai/`，然后在第三方插件中启用。
+从 [GitHub Releases](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/latest) 下载 `main.js`、`manifest.json`、`styles.css`，放入 `<Vault>/.obsidian/plugins/istart-note-ai/`，然后在第三方插件中启用。
 
 ### 从源码构建
 
@@ -80,7 +80,7 @@ npm ci && npm run build
 
 ## 界面截图
 
-### 知识工作台（开发版）
+### 知识工作台
 
 按领域浏览主题、学习路径与关联知识；通过「打开知识工作台」进入完整 Markdown 阅读视图。Rerank、MMR 是示例知识卡的可视化解释，并不表示插件的 Vault 问答采用这些检索算法。详见[知识卡说明](./docs/knowledge-cards.md)。
 
@@ -150,9 +150,9 @@ npm ci && npm run build
 
 ### 知识管理与阅读
 
-- **知识工作台（开发版）**：动态领域全景、可搜索的知识卡、类型化关联及基于前置关系的学习路径。
-- **可视化知识卡（开发版）**：流程、时序、排名对照、图表、表格与公式，支持窄屏自适应；原始 Markdown 始终可编辑。
-- **知识卡编辑（开发版）**：新建领域及卡片，编辑属性，预览后批量登记已有概念笔记，并将选中文本图表化。详见[知识卡说明](./docs/knowledge-cards.md)。
+- **知识工作台**：动态领域全景、可搜索的知识卡、类型化关联及基于前置关系的学习路径。
+- **可视化知识卡**：流程、时序、排名对照、图表、表格与公式，支持窄屏自适应；原始 Markdown 始终可编辑。
+- **知识卡编辑**：新建领域及卡片，编辑属性，预览后批量登记已有概念笔记，并将选中文本图表化。详见[知识卡说明](./docs/knowledge-cards.md)。
 
 - **知识库问答**：检索 Vault 中的相关笔记，回答附带 `[[来源]]` 引用。
 - **知识问题分类**：识别新问题、深化问题和扩展问题。

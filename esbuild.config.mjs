@@ -2,6 +2,7 @@ import esbuild from "esbuild";
 import process from "process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { buildPublishingRuntime } from "./scripts/build-publishing-service.mjs";
+import { writeVisualizationNotices } from "./scripts/visualization-notices.mjs";
 import { writeTerminalServiceAssets } from "./scripts/build-terminal-service.mjs";
 
 const banner = `/*
@@ -44,6 +45,8 @@ const context = await esbuild.context({
   logLevel: "info",
   sourcemap: prod ? false : "inline",
   treeShaking: true,
+  minify: prod,
+  legalComments: "eof",
   outfile: "dist/main.js",
 });
 
@@ -55,6 +58,7 @@ if (prod) {
   copyFileSync("manifest.json", "dist/manifest.json");
   copyFileSync("styles.css", "dist/styles.css");
   copyFileSync("THIRD_PARTY_NOTICES.md", "dist/THIRD_PARTY_NOTICES.md");
+  writeVisualizationNotices();
   writeFileSync("dist/publishing-service.cjs", publishingRuntime.gateway);
   writeFileSync("dist/publishing-mcp.cjs", publishingRuntime.worker);
   writeFileSync("dist/THIRD_PARTY_PUBLISHING_NOTICES.txt", publishingRuntime.notices);

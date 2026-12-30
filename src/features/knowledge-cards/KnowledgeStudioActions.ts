@@ -23,7 +23,7 @@ export class CardSetupModal extends Modal {
     const domain = field("领域（可创建新领域）", previous?.domain ?? this.domain);
     const group = field("主题", previous?.card?.group ?? this.group);
     const summary = field("一句话定义", previous?.card?.summary ?? "");
-    const relationLabel = form.createEl("label", { text: "关联（每行：关系|目标卡片 ID）" });
+    const relationLabel = form.createEl("label", { text: "关联（每行：关系|ID；跨领域：关系|领域::ID）" });
     const relations = relationLabel.createEl("textarea", { attr: { rows: "3", placeholder: "前置|retriever" } });
     relations.value = previous?.card?.relations.map(r => r.label + "|" + r.target).join("\n") ?? "";
     const target = form.createEl("select", { attr: { "aria-label": "选择同领域知识卡" } });
@@ -74,6 +74,7 @@ export class CardSetupModal extends Modal {
 export class VisualizeSelectionModal extends Modal {
   private abort?: AbortController;
   private disposed = false;
+  private visualCleanup?:()=>void;
   constructor(private plugin: DeepSeekPlugin, private editor: Editor, private source: string, private original: string, private filePath: string) { super(plugin.app); }
   onOpen(): void {
     this.disposed = false;
@@ -85,9 +86,10 @@ export class VisualizeSelectionModal extends Modal {
     const status = this.contentEl.createDiv({ attr: { role: "status" } });
     let block: VisualBlock | undefined;
     const refresh = () => {
+      this.visualCleanup?.();this.visualCleanup=undefined;
       const parsed = parseVisualBlock(input.value);
       if (!parsed.ok) { block = undefined; preview.empty(); status.setText(parsed.error); return; }
-      block = parsed.block; status.setText(""); renderVisualBlock(preview, block);
+      block = parsed.block; status.setText(""); renderVisualBlock(preview, block,dispose=>{this.visualCleanup=dispose;});
     };
     input.addEventListener("input", refresh); refresh();
     const buttons = this.contentEl.createDiv({ cls: "istart-s-top" });
@@ -115,5 +117,5 @@ export class VisualizeSelectionModal extends Modal {
       this.editor.replaceSelection(this.source + visualFence(block)); this.close();
     });
   }
-  onClose(): void { this.disposed = true; this.abort?.abort(); this.contentEl.empty(); }
+  onClose(): void { this.disposed = true; this.abort?.abort(); this.visualCleanup?.();this.visualCleanup=undefined; this.contentEl.empty(); }
 }

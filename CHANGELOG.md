@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-30
+
+### Added
+- Responsive, offline knowledge reader for desktop and narrow Obsidian containers; domain, topic, search, favorites, prerequisites and original Markdown navigation.
+- G6 topic and concept relationship graphs, ECharts numeric charts, and responsive flow and comparison layouts, without a Canvas or AI-service dependency for reading.
+- Index ordinary notes automatically, preserve domain-local card IDs, and organize reading projects by book and chapter.
+- Display sync progress and polish workbench surfaces.
+
+### Fixed
+- Avoid misleading empty knowledge-card counts, empty learning paths, crowded relations, clipped labels and mixed-domain heading placement.
+- Include third-party visualization license notices with release artifacts.
+
+## Earlier changes
+
 ### Knowledge Workbench
 - Add a metadata-driven domain atlas, topic previews, searchable cards, a prerequisite learning path and a full Markdown reading view.
 - Add versioned knowledge card properties, local registration and batch preview for existing concept notes, and structured visual blocks with local validation; preserve the original Markdown.

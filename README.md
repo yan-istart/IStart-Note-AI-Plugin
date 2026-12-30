@@ -19,13 +19,13 @@ Turn an Obsidian vault into a knowledge base you can question and a writing spac
   <img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-1.7.2%2B-7C3AED">
 </p>
 
-Current version **2.9.2**. Minimum Obsidian version: **1.7.2**. The UI currently uses Chinese labels; English names below describe those controls.
+Current version **3.1.0**. Minimum Obsidian version: **1.7.2**. The UI currently uses Chinese labels; English names below describe those controls.
 
 Search names: **启点笔记**, **IStart Notes**, **IStart-Note-AI**, and plugin id `istart-note-ai`. The community store lists the plugin as **IStart-Note-AI**. Searching only 启点笔记 may miss it. The store browse description comes from Obsidian's community plugin list and can lag behind this repository.
 
 [![Knowledge Workbench domain atlas with topic cards, relationships and suggested learning paths](./docs/screenshots/knowledge-desktop-overview.png)](./docs/screenshots/knowledge-desktop-overview.png)
 
-> **Development preview based on 2.9.2:** the Knowledge Workbench is an upcoming feature, not included in the released 2.9.2 package. These are screenshots from the running source build. Select an image for its full size.
+> **Knowledge Workbench:** version 3.1.0 adds a responsive, local-first reader for ordinary Markdown notes and knowledge cards, with G6 diagrams and ECharts. The screenshots below are from an earlier running build; the updated layout is available from Open Knowledge Workbench (打开知识工作台).
 
 ## What it does
 
@@ -63,7 +63,7 @@ Open **Settings → Community plugins → Browse** and search for **IStart-Note-
 
 ### Manual
 
-Download `main.js`, `manifest.json`, and `styles.css` from [GitHub Release 2.9.2](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/tag/2.9.2) and place them in `<vault>/.obsidian/plugins/istart-note-ai/`. Then enable the plugin.
+Download `main.js`, `manifest.json`, and `styles.css` from [GitHub Releases](https://github.com/yan-istart/IStart-Note-AI-Plugin/releases/latest) and place them in `<vault>/.obsidian/plugins/istart-note-ai/`. Then enable the plugin.
 
 ### Build from source
 
@@ -81,7 +81,7 @@ Run `npm run check:obsidian` for the official Obsidian recommended quality check
 
 ## Screenshots
 
-### Knowledge Workbench (development preview)
+### Knowledge Workbench
 
 Browse topic groups, learning paths and linked knowledge, then open a full Markdown reading view with the command **打开知识工作台** (Open Knowledge Workbench). Rerank and MMR are example educational cards; they do not imply that Vault Q&A uses those retrieval algorithms. See [knowledge cards](./docs/knowledge-cards.md).
 
@@ -149,9 +149,9 @@ Implemented features are grouped below by capability. AI capabilities run as too
 
 ### Knowledge and reading
 
-- **Knowledge Workbench (development preview)** — dynamic domain atlas, searchable cards, typed relationships and prerequisite-based learning paths.
-- **Visual knowledge cards (development preview)** — flows, timelines, ranking comparisons, charts, tables and formulas, with a responsive layout and editable original Markdown.
-- **Card authoring (development preview)** — create domains and cards, edit metadata, batch-register existing concept notes after preview, and turn selected text into visual blocks. See [knowledge cards](./docs/knowledge-cards.md).
+- **Knowledge Workbench** — dynamic domain atlas, searchable cards, typed relationships and prerequisite-based learning paths.
+- **Visual knowledge cards** — flows, timelines, ranking comparisons, charts, tables and formulas, with a responsive layout and editable original Markdown.
+- **Card authoring** — create domains and cards, edit metadata, batch-register existing concept notes after preview, and turn selected text into visual blocks. See [knowledge cards](./docs/knowledge-cards.md).
 
 - **Vault QA** — retrieve related vault notes and answer with `[[source]]` references.
 - **Question classification** — distinguish new, refinement, and expansion questions.

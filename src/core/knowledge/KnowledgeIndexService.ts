@@ -10,6 +10,8 @@ export interface IndexEntry {
   path: string;
   basename: string;
   title: string;                 // first H1 or basename
+  topic?: string;               // optional frontmatter topic/theme/group
+  chapter?: number;             // reading project chapter order
   type: string | undefined;      // frontmatter.type
   domain: string | undefined;    // frontmatter.domain
   status: string | undefined;    // frontmatter.status
@@ -246,6 +248,8 @@ export class KnowledgeIndexService {
       basename: file.basename,
       title,
       type: fm?.type as string | undefined,
+      topic: [fm?.topic, fm?.theme, fm?.concept_group, fm?.group].find((value): value is string => typeof value === "string" && !!value.trim()),
+      chapter: typeof fm?.chapter === "number" && Number.isSafeInteger(fm.chapter) && fm.chapter >= 0 ? fm.chapter : undefined,
       domain: fm?.domain as string | undefined,
       status: fm?.status as string | undefined,
       tags,

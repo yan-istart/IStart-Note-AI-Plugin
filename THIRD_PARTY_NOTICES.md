@@ -123,3 +123,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+# Knowledge visualization
+
+AntV G6 5.1.1 (MIT; https://github.com/antvis/G6) and Apache ECharts 6.1.0
+(Apache-2.0; https://github.com/apache/echarts) are packaged locally for
+the knowledge reader. Complete installed package license and notice texts,
+including transitive visualization dependencies, are bundled at build time in
+`dist/THIRD_PARTY_VISUALIZATION_NOTICES.txt`. No remote script or CDN is required.

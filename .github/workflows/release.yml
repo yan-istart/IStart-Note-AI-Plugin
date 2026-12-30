@@ -70,6 +70,7 @@ jobs:
             dist/publishing-mcp.cjs
             dist/terminal-service-*.zip
             dist/TERMINAL_SERVICE_NOTICES.txt
+            dist/THIRD_PARTY_VISUALIZATION_NOTICES.txt
 
       - name: Publish release
         env:
@@ -92,6 +93,7 @@ jobs:
             dist/terminal-service-*.zip
             dist/THIRD_PARTY_NOTICES.md
             dist/THIRD_PARTY_PUBLISHING_NOTICES.txt
+            dist/THIRD_PARTY_VISUALIZATION_NOTICES.txt
             dist/TERMINAL_SERVICE_NOTICES.txt
           )
           if [ -f "dist/styles.css" ]; then

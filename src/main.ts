@@ -1,5 +1,5 @@
 import { ImportAgentBridge } from "./features/writing/import/ImportAgentBridge";
-import { Notice, Plugin, TAbstractFile, TFile, Platform, MarkdownView } from "obsidian";
+import { Notice, Plugin, TAbstractFile, TFile, Platform, MarkdownView, MarkdownRenderChild } from "obsidian";
 import { DeepSeekSettings, DEFAULT_SETTINGS, loadSkillSettings, loadFloatingToolbarSettings } from "./types";
 import { DeepSeekSettingsTab } from "./settings/SettingsTab";
 import { BaiduSyncService } from "./features/sync/BaiduSyncService";
@@ -101,11 +101,13 @@ export default class DeepSeekPlugin extends Plugin {
     this.knowledgeIndex = new KnowledgeIndexService(this.app, (path) => this.skillRegistry.isSkillPath(path) || this.publishing.store.inside(path));
     // 知识工作台与普通 Markdown 共享同一索引、渲染契约和笔记。
     this.registerView(KNOWLEDGE_STUDIO_VIEW, leaf => new KnowledgeStudioView(leaf, this));
-    this.addCommand({ id: "open-knowledge-studio", name: "打开知识工作台", callback: () => {
-      const file = this.app.workspace.getActiveFile();
-      const domain = file ? this.knowledgeIndex.get(file.path)?.domain : undefined;
-      void openKnowledgeStudio(this, domain).catch(error => new Notice(String(error)));
-    } });
+    const openReader = () => { void openKnowledgeStudio(this).catch(error => new Notice(String(error))); };
+    this.addCommand({ id: "open-knowledge-studio", name: "打开知识工作台", callback: openReader });
+    this.addRibbonIcon("network", "知识工作台", openReader);
+    this.registerMarkdownCodeBlockProcessor("istart-knowledge-home", (_source, el) => {
+      const button = el.createEl("button", { text: "打开知识工作台 ↗", cls: "mod-cta", attr: { type: "button" } });
+      button.addEventListener("click", openReader);
+    });
     this.addCommand({ id: "register-knowledge-card", name: "将当前笔记登记为知识卡", checkCallback: checking => {
       const file = this.app.workspace.getActiveFile();
       if (!file || file.extension !== "md") return false;
@@ -120,7 +122,10 @@ export default class DeepSeekPlugin extends Plugin {
       if (!checking) new VisualizeSelectionModal(this, editor, selection, editor.getValue(), file.path).open();
       return true;
     } });
-    this.registerMarkdownCodeBlockProcessor("istart-visual", (source, el) => mountVisualBlock(source, el));
+    this.registerMarkdownCodeBlockProcessor("istart-visual", (source, el, ctx) => {
+      const child=new MarkdownRenderChild(el);ctx.addChild(child);
+      mountVisualBlock(source,el,dispose=>child.register(dispose));
+    });
     // Visual card dashboard uses the existing knowledge index and native Markdown links.
     this.registerMarkdownCodeBlockProcessor("istart-knowledge-cards", (source, el, ctx) => mountKnowledgeCardBoard(source, el, ctx, this.app, this.knowledgeIndex, domain => { void openKnowledgeStudio(this, domain).catch(error => new Notice(String(error))); }));
     this.addCommand({ id: "open-knowledge-card-map", name: "打开知识卡图谱", callback: () => new KnowledgeCardMapPicker(this.app, this.knowledgeIndex).open() });
