@@ -17,15 +17,31 @@
   min-width: 0;
 }
 
+.istart-settings-lead,
+.istart-settings-note {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.istart-settings-lead {
+  margin-top: -8px;
+  margin-bottom: 16px;
+}
+
 .istart-settings-nav-item {
   display: block;
   width: 100%;
   padding: 8px 10px;
-  border-radius: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
   color: var(--text-normal);
   cursor: pointer;
   margin-bottom: 4px;
   font-size: 14px;
+  text-align: left;
 }
 
 .istart-settings-nav-item:hover {
@@ -33,9 +49,14 @@
 }
 
 .istart-settings-nav-item.is-active {
-  background: var(--background-modifier-hover);
+  background: var(--background-secondary);
   color: var(--text-accent);
   font-weight: 600;
+}
+
+.istart-settings-nav-item:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 700px) {
@@ -99,24 +120,45 @@
   margin-bottom: 12px;
 }
 
-.istart-sync-btn {
-  padding: 4px 10px;
-  font-size: 12px;
-  border-radius: 4px;
+.istart-sync-btn,
+.istart-sync-btn-cta,
+.istart-sync-small-btn {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: var(--font-ui-small);
+  border-radius: 8px;
   cursor: pointer;
-  background: var(--background-modifier-border);
-  color: var(--text-normal);
   border: none;
+  box-shadow: none;
+}
+
+.istart-sync-btn,
+.istart-sync-small-btn {
+  background: var(--background-secondary);
+  color: var(--text-normal);
+}
+
+.istart-sync-btn:hover,
+.istart-sync-small-btn:hover {
+  background: var(--background-modifier-hover);
 }
 
 .istart-sync-btn-cta {
-  padding: 4px 10px;
-  font-size: 12px;
-  border-radius: 4px;
-  cursor: pointer;
   background: var(--interactive-accent);
   color: var(--text-on-accent);
-  border: none;
+}
+
+.istart-sync-btn-cta:hover {
+  background: var(--interactive-accent-hover);
+}
+
+.istart-sync-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .istart-sync-scan-time {
@@ -135,14 +177,21 @@
 
 .istart-sync-summary {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
   margin-bottom: 12px;
   font-size: 12px;
 }
 
 .istart-sync-badge {
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  font-weight: 600;
 }
 
 .istart-sync-badge-upload {
@@ -157,6 +206,10 @@
   color: var(--text-warning);
 }
 
+.istart-sync-badge-delete {
+  color: var(--text-error);
+}
+
 .istart-sync-badge-unchanged {
   color: var(--text-faint);
 }
@@ -165,10 +218,58 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 4px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
   font-size: 12px;
   gap: 8px;
+}
+
+.istart-sync-file-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.istart-sync-history-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.istart-sync-history-oid {
+  font-family: var(--font-monospace);
+  color: var(--text-accent);
+  font-size: 12px;
+}
+
+.istart-sync-history-message {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+  font-size: 12px;
+}
+
+.istart-sync-history-time {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .istart-sync-file-left {
@@ -177,10 +278,6 @@
   gap: 6px;
   min-width: 0;
   flex: 1;
-}
-
-.istart-sync-file-icon {
-  flex-shrink: 0;
 }
 
 .istart-sync-file-name {
@@ -199,14 +296,234 @@
   flex-shrink: 0;
 }
 
-.istart-sync-small-btn {
-  padding: 2px 6px;
-  font-size: 11px;
-  border-radius: 3px;
-  cursor: pointer;
-  background: var(--background-modifier-border);
-  border: none;
+.istart-sync-btn:disabled,
+.istart-sync-btn-cta:disabled,
+.istart-sync-small-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 同步进度卡：原生 progress + 阶段与当前对象，跟随 Obsidian 主题。 */
+.istart-sync-progress {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  position: relative;
+}
+
+.istart-sync-progress.is-visible {
+  display: flex;
+}
+
+.istart-sync-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.istart-sync-progress-title {
+  font-size: var(--font-ui-small);
+  font-weight: 600;
   color: var(--text-normal);
+}
+
+.istart-sync-progress-percent {
+  flex-shrink: 0;
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.istart-sync-progress-bar {
+  --progress-bar-radius: 1e5px;
+  --progress-bar-track: var(--background-modifier-border);
+  --progress-bar-fill: var(--interactive-accent);
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--progress-bar-radius);
+  background: var(--progress-bar-track);
+  container-type: inline-size;
+  --progress-bar-indeterminate-size: 32%;
+  --progress-bar-indeterminate-animation-duration: 1.4s;
+}
+
+.istart-sync-progress.is-success .istart-sync-progress-bar {
+  --progress-bar-fill: var(--text-success);
+}
+
+.istart-sync-progress.is-error .istart-sync-progress-bar {
+  --progress-bar-fill: var(--text-error);
+}
+
+.istart-sync-progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+.istart-sync-progress-bar::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+}
+
+.istart-sync-progress-bar::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .istart-sync-progress-bar::-webkit-progress-value {
+    transition: inline-size 0.25s ease;
+  }
+  .istart-sync-progress-bar::-moz-progress-bar {
+    transition: inline-size 0.25s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .istart-sync-progress-bar {
+    --progress-bar-indeterminate-animation-duration: 8s;
+  }
+}
+
+.istart-sync-progress-bar:indeterminate {
+  --progress-bar-animation: var(
+    --progress-bar-indeterminate-animation,
+    istart-sync-progress-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear
+  );
+}
+
+.istart-sync-progress-bar:indeterminate::-webkit-progress-value {
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+.istart-sync-progress-bar:indeterminate::-moz-progress-bar {
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+.istart-sync-progress-bar:dir(rtl) {
+  --progress-bar-indeterminate-animation: istart-sync-progress-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear reverse;
+}
+
+@keyframes istart-sync-progress-indeterminate {
+  from, to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from { translate: -100%; }
+  to { translate: 100cqi; }
+}
+
+.istart-sync-progress-phase {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.istart-sync-progress-phase-label {
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+
+.istart-sync-progress-phase-count {
+  flex-shrink: 0;
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.istart-sync-progress-detail {
+  min-height: 1.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.istart-sync-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.istart-sync-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--font-smallest);
+  color: var(--text-faint);
+}
+
+.istart-sync-progress-step-mark {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--background-modifier-border);
+}
+
+.istart-sync-progress-step.is-active {
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+.istart-sync-progress-step.is-active .istart-sync-progress-step-mark {
+  background: var(--interactive-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+
+.istart-sync-progress-step.is-done {
+  color: var(--text-muted);
+}
+
+.istart-sync-progress-step.is-done .istart-sync-progress-step-mark {
+  background: var(--text-success);
+}
+
+.istart-sync-progress.is-error .istart-sync-progress-phase-label {
+  color: var(--text-error);
+}
+
+.istart-sync-progress-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .istart-sync-progress-bar {
+    --progress-bar-track: Canvas;
+    --progress-bar-fill: Highlight;
+    border: 1px solid CanvasText;
+  }
+}
+
+@container istart-sidebar (max-width: 280px) {
+  .istart-sync-progress-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .istart-git-comparison {
@@ -223,9 +540,24 @@
 
 .istart-git-file-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 4px 0;
+  padding: 7px 8px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+}
+
+.istart-git-file-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.istart-git-change-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-secondary);
 }
 
 .istart-git-file-status {
@@ -237,9 +569,19 @@
 .istart-git-file-path {
   height: auto;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.istart-git-file-path:hover {
+  color: var(--text-accent);
 }
 
 .istart-git-restore-path {
@@ -1074,12 +1416,12 @@ button.istart-import-merge {
 .istart-annotation-card {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
-  padding: 8px 9px;
+  padding: 10px 11px;
   border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary-alt);
+  border-radius: 10px;
+  background: var(--background-secondary);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -1131,7 +1473,7 @@ button.istart-import-merge {
   gap: 4px;
   min-width: 0;
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .istart-annotation-meta-title {
@@ -1149,16 +1491,16 @@ button.istart-import-merge {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   box-shadow: none;
-  color: var(--text-faint);
+  color: var(--text-muted);
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.72;
 }
 
 .istart-annotation-card:hover .istart-annotation-more,
@@ -1181,7 +1523,8 @@ button.istart-import-merge {
   overflow: hidden;
   color: var(--text-normal);
   font-size: 13px;
-  line-height: 1.45;
+  font-weight: 500;
+  line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
   -webkit-line-clamp: 3;
@@ -1672,7 +2015,7 @@ button.istart-import-merge {
 .istart-git-file-badge[data-status="added"], .istart-git-change-label.is-added { color: var(--text-success); }
 .istart-git-file-badge[data-status="modified"], .istart-git-change-label.is-modified { color: var(--text-warning); }
 .istart-git-change-label.is-deleted { color: var(--text-error); }
-.istart-git-change-label { flex-shrink: 0; font-size: var(--font-smaller); }
+.istart-git-change-label { flex-shrink: 0; font-size: var(--font-smaller); font-weight: 600; }
 .istart-git-status-bar { cursor: pointer; }
 .istart-git-diff-modal { width: min(1000px, 95vw); }
 .istart-git-diff {
@@ -1733,9 +2076,42 @@ button.istart-import-merge {
 .istart-publishing-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .istart-publishing-preview { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 12px; max-height: 45vh; overflow: auto; }
 .istart-publishing-preview img { max-width: 100%; height: auto; }
-.istart-publishing-status { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); }
+.istart-status-card,
+.istart-publishing-status {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 13px;
+}
 .istart-publishing-warning { color: var(--text-warning); }
-.istart-publishing-record { border-top: 1px solid var(--background-modifier-border); padding: 8px 0; overflow-wrap: anywhere; }
+.istart-publishing-record {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-primary);
+  overflow-wrap: anywhere;
+}
+.istart-publishing-record-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.istart-publishing-record-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.istart-publishing-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.istart-publishing-state.is-failed, .istart-publishing-state.is-unknown { color: var(--text-error); }
+.istart-publishing-state.is-draft { color: var(--text-success); }
+.istart-publishing-state.is-sending, .istart-publishing-state.is-pending { color: var(--text-muted); }
 .istart-publishing-record button { margin: 8px 8px 0 0; }
 
 .istart-story-scene { min-width:0; }
@@ -1844,7 +2220,15 @@ button.istart-import-merge {
   outline-offset: 2px;
 }
 .istart-annotations-body { display: flex; flex-direction: column; gap: 8px; }
-.istart-annotations-summary { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.istart-annotations-summary {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
 .istart-annotations-summary .istart-annotations-status { flex: 1; min-width: 0; }
 .istart-annotations-filter-select { display: none; }
 .istart-annotations-body > * { flex-shrink: 0; }
@@ -2222,11 +2606,10 @@ button.istart-import-merge {
 .istart-terminal-toolbar button { white-space: normal; overflow-wrap: anywhere; height: auto; }
 .istart-terminal-directory { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
 .istart-terminal-directory select { max-width: 180px; }
-.istart-terminal-progress { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--background-modifier-border); border-radius: 8px; margin-bottom: 8px; }
+.istart-terminal-note { margin: 0 0 10px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.istart-terminal-progress { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: 10px; background: var(--background-secondary); margin-bottom: 8px; }
 .istart-terminal-progress-label { font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.istart-terminal-progress-track { height: 6px; border-radius: 3px; background: var(--background-modifier-border); overflow: hidden; }
-.istart-terminal-progress-bar { height: 100%; width: 0; border-radius: 3px; background: var(--interactive-accent); transition: width 120ms ease; }
-.istart-terminal-status { margin-block: 4px 8px; font-size: var(--font-ui-smaller); color: var(--text-muted); overflow-wrap: anywhere; }
+.istart-terminal-status { margin-block: 4px 8px; padding: 8px 10px; border-radius: 8px; background: var(--background-secondary); font-size: var(--font-ui-smaller); color: var(--text-muted); overflow-wrap: anywhere; }
 /* 终端页 body 纵向 flex：让 xterm 盒子吃掉标签页剩余高度，随面板高度自适应 */
 .istart-terminal-root .istart-workbench-body {
   display: flex;
@@ -2234,7 +2617,7 @@ button.istart-import-merge {
 }
 .istart-terminal-xterm { flex: 1 1 auto; min-height: 220px; border: 1px solid var(--background-modifier-border); border-radius: 8px; overflow: hidden; }
 .istart-terminal-xterm .xterm { height: 100%; padding: 6px; }
-.istart-terminal-env-status { margin: 0 0 8px; font-size: var(--font-ui-smaller); color: var(--text-muted); overflow-wrap: anywhere; }
+.istart-terminal-env-status { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--background-secondary); font-size: var(--font-ui-smaller); color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* Knowledge atlas • native Obsidian colors, no external assets. */
 .istart-kc-board { --kc-accent: var(--interactive-accent); --kc-line: var(--background-modifier-border); display: grid; gap: 16px; padding: 4px 0 18px; }

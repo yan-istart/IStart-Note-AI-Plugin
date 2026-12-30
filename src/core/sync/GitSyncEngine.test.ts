@@ -214,4 +214,20 @@ describe("Git sync across independent devices", () => {
     }
     await expect(a.snapshot(notes({ "Foo.md": "a", "foo.md": "b" }))).rejects.toThrow("大小写");
   });
+
+  it("reports list, download, merge and upload counts while synchronizing", async () => {
+    const a = await device(), b = await device(), cloud = new Cloud();
+    await a.snapshot(notes({ "电脑.md": "A" }));
+    await sync(a, cloud);
+    const events: { phase: string; current: number; total: number; detail?: string }[] = [];
+    const result = await b.synchronize(cloud, undefined, undefined, (progress) => events.push(progress));
+    expect(result.downloaded).toBe(1);
+    expect(events.some((event) => event.phase === "list" && event.current === 1 && event.total === 1)).toBe(true);
+    expect(events.some((event) => event.phase === "download" && event.total === 1 && event.current === 1)).toBe(true);
+    expect(events.some((event) => event.phase === "merge" && event.total >= 1)).toBe(true);
+    if (result.uploaded) expect(events.some((event) => event.phase === "upload" && event.total === 1 && event.current === 1)).toBe(true);
+    else expect(events.some((event) => event.phase === "upload" && event.total === 0)).toBe(true);
+    await b.setHead(result.after);
+    expect(await contents(b)).toEqual({ "电脑.md": "A" });
+  });
 });

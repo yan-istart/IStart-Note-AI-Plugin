@@ -43,7 +43,7 @@ export class PublishingView extends ItemView {
     const root = container.createDiv({ cls: "istart-workbench-body" });
     queueMicrotask(() => { if (root.isConnected) root.scrollTop = scrollTop; });
     root.createEl("h4", { text: "图文分发" });
-    root.createEl("p", { text: controller.message, cls: "istart-publishing-status", attr: { role: "status", "aria-live": "polite" } });
+    root.createDiv({ text: controller.message, cls: "istart-publishing-status", attr: { role: "status", "aria-live": "polite" } });
     const settings = root.createEl("details", { cls: "istart-publishing-connection" }); settings.open = this.settingsOpen || !controller.connection;
     settings.createEl("summary", { text: "服务连接" });
     settings.addEventListener("toggle", () => { if (settings.isConnected) this.settingsOpen = settings.open; });
@@ -97,12 +97,14 @@ export class PublishingView extends ItemView {
   }
   private record(root: HTMLElement, record: PublishingRecord): void {
     const box = root.createDiv({ cls: "istart-publishing-record" });
-    box.createEl("p", { text: `${record.snapshotFolder} · ${new Date(record.job.createdAt).toLocaleString()}` });
+    box.createEl("p", { text: record.snapshotFolder, cls: "istart-publishing-record-title" });
+    box.createEl("p", { text: new Date(record.job.createdAt).toLocaleString(), cls: "istart-publishing-source" });
     for (const result of record.job.results) {
-      const row = box.createDiv();
-      row.createSpan({ text: `${PUBLISHING_PLATFORMS.find(p => p.id === result.platform)?.name ?? result.platform} · ${result.username ?? ""} · ${STATE[result.state]}` });
+      const row = box.createDiv({ cls: "istart-publishing-record-row" });
+      row.createSpan({ text: `${PUBLISHING_PLATFORMS.find(p => p.id === result.platform)?.name ?? result.platform}${result.username ? ` · ${result.username}` : ""}` });
+      row.createSpan({ text: STATE[result.state], cls: `istart-publishing-state is-${result.state}` });
       const url = result.postUrl && sanitizeRemoteUrl(result.postUrl);
-      if (url) row.createEl("a", { text: " 打开平台草稿", href: url, attr: { target: "_blank", rel: "noopener noreferrer" } });
+      if (url) row.createEl("a", { text: "打开平台草稿", href: url, attr: { target: "_blank", rel: "noopener noreferrer" } });
     }
     this.button(box, "打开稿件", async () => {
       const file = this.app.vault.getAbstractFileByPath(`${record.snapshotFolder}/稿件.md`);

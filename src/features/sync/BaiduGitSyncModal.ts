@@ -3,41 +3,65 @@ import type { BaiduSyncConfig } from "../../types";
 import { GitResolution, GitVersionFile, textOf } from "../../core/sync/GitSyncEngine";
 import { BaiduGitSyncService, GitConflictExpectation, GitRestorePreview, GitVaultResult } from "./BaiduGitSyncService";
 import { SyncConflictModal } from "./SyncConflictModal";
+import { SyncProgressHub } from "./SyncProgressHub";
+import { mountSyncProgressPanel } from "./SyncProgressPanel";
+import { formatSyncProgress } from "./SyncProgress";
 
 export async function runGitSync(
   app: App, config: BaiduSyncConfig, saveSettings: () => Promise<void>,
-  resolutions = new Map<string, GitResolution>()
+  resolutions = new Map<string, GitResolution>(), progress?: SyncProgressHub,
 ): Promise<void> {
-  try { await performGitSync(app, config, saveSettings, resolutions); }
-  catch (error) { new Notice(`Git 同步失败：${(error as Error).message}`); }
+  if (progress?.busy) return;
+  try { await performGitSync(app, config, saveSettings, resolutions, undefined, progress); }
+  catch (error) {
+    const message = (error as Error).message;
+    progress?.fail(message);
+    new Notice(`Git 同步失败：${message}`);
+  }
 }
 
 async function performGitSync(
   app: App, config: BaiduSyncConfig, saveSettings: () => Promise<void>,
-  resolutions: Map<string, GitResolution>, expected?: GitConflictExpectation
+  resolutions: Map<string, GitResolution>, expected?: GitConflictExpectation, progress?: SyncProgressHub,
 ): Promise<void> {
-  const notice = new Notice("Git 整库同步中...", 0);
+  const notice = progress ? undefined : new Notice("Git 整库同步中...", 0);
+  progress?.begin("git", "正在同步整库");
   try {
-    const result = await new BaiduGitSyncService(app, config).sync(resolutions, message => notice.setMessage(message), expected);
+    const result = await new BaiduGitSyncService(app, config).sync(
+      resolutions,
+      event => { progress?.report(event); notice?.setMessage(formatSyncProgress(event)); },
+      expected,
+    );
     await saveSettings();
+    const summary = gitSyncSummary(result);
+    progress?.succeed(summary);
     showResult(result);
     if (result.conflicts.length) new SyncConflictModal(app, {
       mode: "git", conflicts: result.conflicts, previous: resolutions,
-      apply: choices => performGitSync(app, config, saveSettings, choices, result),
+      apply: choices => performGitSync(app, config, saveSettings, choices, result, progress),
     }).open();
-  } finally { notice.hide(); }
+  } catch (error) {
+    progress?.fail((error as Error).message);
+    throw error;
+  } finally { notice?.hide(); }
+}
+
+function gitSyncSummary(result: GitVaultResult): string {
+  if (result.conflicts.length) return `发现 ${result.conflicts.length} 个冲突，本地文件和提交已保留`;
+  return `版本含 ${result.tracked} 个文件，上传 ${result.uploaded} 个版本包，下载 ${result.downloaded} 个版本包，更新 ${result.changed} 个文件${result.skipped ? `，排除 ${result.skipped} 个本地文件` : ""}`;
 }
 
 function showResult(result: GitVaultResult): void {
-  if (result.conflicts.length) {
-    new Notice(`发现 ${result.conflicts.length} 个冲突，本地文件和提交已保留`);
-  } else {
-    new Notice(`Git 整库同步完成：版本含 ${result.tracked} 个文件，上传 ${result.uploaded} 个版本包，下载 ${result.downloaded} 个版本包，更新 ${result.changed} 个文件${result.skipped ? `，排除 ${result.skipped} 个本地文件` : ""}`);
-  }
+  new Notice(result.conflicts.length ? gitSyncSummary(result) : `Git 整库同步完成：${gitSyncSummary(result)}`);
 }
 
 export class BaiduGitSyncModal extends Modal {
-  constructor(app: App, private readonly config: BaiduSyncConfig, private readonly saveSettings: () => Promise<void>) {
+  private unsubscribe?: () => void;
+
+  constructor(
+    app: App, private readonly config: BaiduSyncConfig, private readonly saveSettings: () => Promise<void>,
+    private readonly progress?: SyncProgressHub,
+  ) {
     super(app);
   }
 
@@ -55,16 +79,28 @@ export class BaiduGitSyncModal extends Modal {
       text: this.config.autoSync ? "已开启前台自动同步。" : "自动同步已关闭；点击按钮后才同步。",
       cls: "istart-sync-hint",
     });
+    const progressRoot = this.contentEl.createDiv();
+    const panel = mountSyncProgressPanel(progressRoot);
+    let syncButton: ButtonComponent | undefined;
     new Setting(this.contentEl)
-      .addButton((btn) => btn.setButtonText("同步整个笔记库").setCta().onClick(() => {
-        this.close(); void runGitSync(this.app, this.config, this.saveSettings);
-      }))
+      .addButton((btn) => {
+        syncButton = btn.setButtonText("同步整个笔记库").setCta().onClick(() => {
+          if (this.progress?.busy) return;
+          void runGitSync(this.app, this.config, this.saveSettings, new Map(), this.progress);
+        });
+      })
       .addButton((btn) => btn.setButtonText("整库版本历史").onClick(() => {
         this.close(); new GitHistoryModal(this.app, this.config).open();
       }));
+    this.unsubscribe?.();
+    const progress = this.progress;
+    this.unsubscribe = progress?.subscribe(() => {
+      panel.update(progress.state);
+      syncButton?.setDisabled(progress.busy);
+    });
   }
 
-  onClose() { this.contentEl.empty(); }
+  onClose() { this.unsubscribe?.(); this.contentEl.empty(); }
 }
 
 export class GitHistoryModal extends Modal {

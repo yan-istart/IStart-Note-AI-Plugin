@@ -74,7 +74,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     // ── Header ───────────────────────────────────────────────
     containerEl.createEl("p", {
       text: "知识沉淀 · 创作写作 · 同步辅助",
-      attr: { style: "color: var(--text-muted); margin-top: -8px; margin-bottom: 16px;" },
+      cls: "istart-settings-lead",
     });
 
     // ── Layout ───────────────────────────────────────────────
@@ -88,10 +88,11 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
 
   private renderNav(container: HTMLElement): void {
     for (const sec of this.visibleSections()) {
-      const item = container.createDiv({
+      const item = container.createEl("button", {
         cls: `istart-settings-nav-item${this.activeSection === sec.id ? " is-active" : ""}`,
+        text: sec.label,
+        attr: { type: "button", "aria-current": this.activeSection === sec.id ? "page" : "false" },
       });
-      item.setText(sec.label);
       item.addEventListener("click", () => {
         this.activeSection = sec.id;
         this.refresh();
@@ -143,7 +144,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
         } catch { /* Keep the last valid folder while typing. */ }
       }));
     renderPublishingConnection(el, this.plugin, () => this.refresh());
-    const status = el.createEl("p", { text: this.plugin.publishing.message, attr: { role: "status" } });
+    const status = el.createDiv({ text: this.plugin.publishing.message, cls: "istart-status-card", attr: { role: "status" } });
     this.publishingUnsubscribe?.();
     this.publishingUnsubscribe = this.plugin.publishing.onChange(() => { if (status.isConnected) status.setText(this.plugin.publishing.message); });
   }
@@ -158,7 +159,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("终端（桌面）").setHeading();
     el.createEl("p", {
       text: "在系统终端中打开当前笔记所在目录或 Vault 根，快捷使用 opencode、codex 等命令行工具。插件只负责定位目录，不在终端中执行命令；本组设置为设备本地配置，不参与跨设备同步。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
 
     new Setting(el)
@@ -214,7 +215,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("内嵌终端后端").setHeading();
     el.createEl("p", {
       text: "侧栏「终端」页的内嵌控制台由本机 Node.js 24+ 服务提供；首次使用会自动检查环境、下载并启动，进度在终端页显示，已安装的服务按版本复用、不重复下载。服务只监听 127.0.0.1，鉴权令牌保存在 ~/.istart-terminal/config.json。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
     const envStatus = el.createEl("p", { cls: "istart-terminal-env-status", attr: { role: "status" } });
     envStatus.setText("检查环境状态…");
@@ -392,7 +393,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("写作 Skill").setHeading();
     el.createEl("p", {
       text: "读取标准 Agent Skills：<skill-id>/SKILL.md。公共写作技巧建议标为 global，体裁规范标为 genre，单个作品的规则标为 project。Codex 与 OpenCode 可直接从 .agents/skills 发现同一份文件。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
 
     new Setting(el)
@@ -471,7 +472,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     container.empty();
     container.createEl("p", {
       text: "扫描中…",
-      attr: { style: "color: var(--text-muted); font-size: 13px;" },
+      cls: "istart-settings-note",
     });
     const skills = await this.plugin.skillRegistry.ensureLoaded();
     if (generation !== this.skillListGeneration) return;
@@ -480,7 +481,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     if (skills.length === 0) {
       container.createEl("p", {
         text: "还没有发现 Skill。新建 Skills/writing-craft/SKILL.md，或把 Skill 放到 .agents/skills。",
-        attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+        cls: "istart-settings-note",
       });
       return;
     }
@@ -521,7 +522,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("侧边栏批注").setHeading();
     el.createEl("p", {
       text: "批注使用 Obsidian 原生 Markdown：==高亮==、^[行内批注]、[^1]: 脚注批注。即使停用插件，笔记内容和批注仍可正常阅读。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
 
     new Setting(el)
@@ -556,11 +557,11 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("使用方式").setHeading();
     el.createEl("p", {
       text: "在编辑模式选中文字后，运行命令「添加批注」，或在编辑器右键菜单、功能面板中选择。也可以使用「AI 批注」先让 AI 草拟，再修改确认。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
     el.createEl("p", {
       text: "AI 草拟只在你主动点击时发送选中文字和少量上下文到已配置的 AI 服务；普通批注不会联网。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
   }
 
@@ -572,7 +573,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("悬浮工具栏").setHeading();
     el.createEl("p", {
       text: "在编辑器选中文字后显示快捷操作栏，按钮会根据当前选区、文件类型和可用功能自动过滤。末尾「更多」打开完整功能面板。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
 
     new Setting(el)
@@ -616,7 +617,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
 
     el.createEl("p", {
       text: "当前工具栏只覆盖编辑模式；阅读模式的悬浮操作仍使用 Obsidian 原生菜单和插件命令面板。",
-      attr: { style: "color: var(--text-muted); font-size: 13px; line-height: 1.5;" },
+      cls: "istart-settings-note",
     });
   }
 
@@ -707,7 +708,7 @@ export class DeepSeekSettingsTab extends PluginSettingTab {
     new Setting(el).setName("隐私与诊断").setHeading();
     el.createEl("p", {
       text: "AI 功能会把选中内容和部分上下文发送到所配置的 API 端点。同步功能会把笔记上传到你配置的存储服务；目前支持百度网盘。完整说明见 PRIVACY.md。",
-      attr: { style: "color: var(--text-muted); font-size: 13px;" },
+      cls: "istart-settings-note",
     });
   }
 

@@ -2,10 +2,11 @@ import { App, Platform, TFile } from "obsidian";
 import { hashBlob } from "isomorphic-git";
 import { BaiduSyncConfig } from "../../types";
 import { md5 } from "../../util/md5";
-import { GitSyncEngine, GitTransport, GitResolution, GitSyncOutcome, GitVersionDetails, assertNotePath } from "../../core/sync/GitSyncEngine";
+import { GitSyncEngine, GitTransport, GitResolution, GitSyncOutcome, GitVersionDetails, GitEngineProgress, assertNotePath } from "../../core/sync/GitSyncEngine";
 import { BaiduPanClient } from "./BaiduPanClient";
 import { BaiduSyncService } from "./BaiduSyncService";
 import { ObsidianGitFs, ensureDirectory } from "./ObsidianGitFs";
+import { SyncProgressListener, gitProgress, reportSyncProgress } from "./SyncProgress";
 
 interface ApplyJournal { before: string; after: string }
 export interface GitConflictExpectation { before: string; remoteHeads: readonly string[]; scopeKey: string }
@@ -108,7 +109,7 @@ export class BaiduGitSyncService {
     ))) throw new Error(`Windows 不支持此文件名，请在原设备重命名后重新同步：${path}`);
   }
 
-  private async snapshot(): Promise<{ oid: string; skipped: number }> {
+  private async snapshot(onProgress?: SyncProgressListener): Promise<{ oid: string; skipped: number }> {
     // Compile before writing anything, so invalid rules cannot accidentally delete tracked notes.
     if (this.config.ignorePattern) new RegExp(this.config.ignorePattern);
     const previous = await this.engine.files(await this.engine.head());
@@ -129,17 +130,25 @@ export class BaiduGitSyncService {
       included.push(file);
     }
     const vault = this.app.vault;
+    const total = included.length;
+    reportSyncProgress(onProgress, gitProgress("snapshot", "保存本地修改", { current: 0, total }));
+    let current = 0;
     const files = (async function* () {
-      for (const file of included) yield [file.path, new Uint8Array(await vault.readBinary(file))] as const;
+      for (const file of included) {
+        current++;
+        reportSyncProgress(onProgress, gitProgress("snapshot", "保存本地修改", { current, total, detail: file.path }));
+        yield [file.path, new Uint8Array(await vault.readBinary(file))] as const;
+      }
     })();
     return { oid: await this.engine.snapshot(files, protectedPaths), skipped };
   }
 
-  async sync(resolutions = new Map<string, GitResolution>(), onProgress?: (message: string) => void, expected?: GitConflictExpectation): Promise<GitVaultResult> {
+  async sync(resolutions = new Map<string, GitResolution>(), onProgress?: SyncProgressListener, expected?: GitConflictExpectation): Promise<GitVaultResult> {
     return this.exclusive(async () => {
       if (this.settingsKey() !== this.scopeKey || (expected && expected.scopeKey !== this.scopeKey)) {
         throw new Error("同步设置已变化，请重新同步并确认冲突方案");
       }
+      reportSyncProgress(onProgress, gitProgress("prepare", "校验授权"));
       if (!this.config.enabled || !await new BaiduSyncService(this.app, this.config).ensureValidToken()) {
         throw new Error("请启用 IStart 数据同步，并在百度网盘配置中完成授权");
       }
@@ -152,9 +161,7 @@ export class BaiduGitSyncService {
       // If an application was interrupted, current edits are committed against the original
       // pre-application tree, then merged with the pending target. Partial writes are idempotent.
       if (pending) await this.engine.setHead(pending.before);
-      onProgress?.("扫描整个笔记库并保存本地修改...");
-      const snapshot = await this.snapshot();
-      onProgress?.("下载版本并合并设备修改...");
+      const snapshot = await this.snapshot(onProgress);
       if (expected && snapshot.oid !== expected.before) throw new Error("预览后本地笔记库发生变化，请重新同步并确认冲突方案");
       const transport: GitTransport = expected ? {
         ...this.transport,
@@ -166,13 +173,14 @@ export class BaiduGitSyncService {
           return heads;
         },
       } : this.transport;
-      const result = await this.engine.synchronize(transport, resolutions, pending?.after);
+      const result = await this.engine.synchronize(transport, resolutions, pending?.after, (progress) => {
+        reportSyncProgress(onProgress, mapGitEngineProgress(progress));
+      });
       const tracked = (await this.engine.files(result.after)).size;
       if (result.conflicts.length) return { ...result, scopeKey: this.scopeKey, changed: 0, skipped: snapshot.skipped, tracked };
       if (this.settingsKey() !== this.scopeKey) throw new Error("同步设置已变化，请重新同步");
-      onProgress?.("应用合并结果...");
       await this.writeJournal({ before: result.before, after: result.after });
-      const changed = await this.apply(result.before, result.after);
+      const changed = await this.apply(result.before, result.after, onProgress);
       await this.engine.setHead(result.after);
       await this.app.vault.adapter.remove(this.journalPath());
       return { ...result, scopeKey: this.scopeKey, changed, skipped: snapshot.skipped, tracked };
@@ -198,7 +206,7 @@ export class BaiduGitSyncService {
     await this.app.vault.adapter.write(this.journalPath(), JSON.stringify(journal));
   }
 
-  private async apply(before: string, after: string): Promise<number> {
+  private async apply(before: string, after: string, onProgress?: SyncProgressListener): Promise<number> {
     const original = await this.engine.files(before);
     const target = await this.engine.files(after);
     const changes: { path: string; previous?: string; next?: string; bytes?: Uint8Array }[] = [];
@@ -213,8 +221,11 @@ export class BaiduGitSyncService {
     }
     // Check the entire plan before touching the vault, including new path collisions.
     for (const change of changes) await this.assertUnedited(change.path, change.previous, change.next);
+    const total = changes.length;
+    reportSyncProgress(onProgress, gitProgress("apply", "写入笔记库", { current: 0, total }));
     let changed = 0;
-    for (const change of changes) {
+    for (const [index, change] of changes.entries()) {
+      reportSyncProgress(onProgress, gitProgress("apply", "写入笔记库", { current: index + 1, total, detail: change.path }));
       if (!(await this.assertUnedited(change.path, change.previous, change.next))) continue;
       const existing = this.app.vault.getAbstractFileByPath(change.path);
       if (!change.bytes) {
@@ -353,4 +364,14 @@ export class BaiduGitSyncService {
       await this.snapshot();
     });
   }
+}
+
+function mapGitEngineProgress(progress: GitEngineProgress) {
+  const extra = { current: progress.current, total: progress.total, detail: progress.detail };
+  if (progress.phase === "list") return gitProgress("list", "读取云端版本", extra);
+  if (progress.phase === "download" || progress.phase === "import") {
+    return gitProgress("download", progress.phase === "import" ? "导入版本包" : "下载版本包", extra);
+  }
+  if (progress.phase === "merge") return gitProgress("merge", "合并设备修改", extra);
+  return gitProgress("upload", progress.phase === "pack" ? "生成版本包" : "上传版本包", extra);
 }

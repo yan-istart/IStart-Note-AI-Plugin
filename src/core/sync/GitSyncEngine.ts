@@ -39,6 +39,18 @@ export interface GitVersionDetails {
   deleted: number;
 }
 
+export type GitEnginePhase = "list" | "download" | "import" | "merge" | "pack" | "upload";
+
+/** Git 内核同步过程中的可观察进度；current/total 均为真实计数。 */
+export interface GitEngineProgress {
+  phase: GitEnginePhase;
+  current: number;
+  total: number;
+  detail?: string;
+}
+
+export type GitEngineProgressListener = (progress: GitEngineProgress) => void;
+
 const OID = /^[0-9a-f]{40}$/;
 const REF = "refs/heads/main";
 const encoder = new TextEncoder();
@@ -264,21 +276,37 @@ export class GitSyncEngine {
     try { await git.readCommit({ ...this.args, oid }); return true; } catch { return false; }
   }
 
-  async pull(transport: GitTransport): Promise<{ heads: string[]; downloaded: number }> {
+  async pull(transport: GitTransport, onProgress?: GitEngineProgressListener): Promise<{ heads: string[]; downloaded: number }> {
+    onProgress?.({ phase: "list", current: 0, total: 1 });
     const heads = [...new Set(await transport.list())].sort();
     if (heads.some((oid) => !OID.test(oid))) throw new Error("云端版本列表无效");
-    const pending = new Map<string, Uint8Array>();
+    onProgress?.({ phase: "list", current: 1, total: 1, detail: `${heads.length} 个云端版本` });
+    const missing: string[] = [];
     for (const head of heads) {
       try { await git.resolveRef({ ...this.args, ref: `refs/remotes/baidu/${head}` }); }
-      catch { pending.set(head, await transport.download(head)); }
+      catch { missing.push(head); }
     }
+    const pending = new Map<string, Uint8Array>();
+    for (const [index, head] of missing.entries()) {
+      onProgress?.({ phase: "download", current: index, total: missing.length, detail: head.slice(0, 8) });
+      pending.set(head, await transport.download(head));
+      onProgress?.({ phase: "download", current: index + 1, total: missing.length, detail: head.slice(0, 8) });
+    }
+    if (!missing.length) onProgress?.({ phase: "download", current: 0, total: 0 });
     const downloaded = pending.size;
+    const importTotal = pending.size;
+    let imported = 0;
     while (pending.size) {
-      let progress = false;
+      let progressed = false;
       for (const [head, bytes] of pending) {
-        if (await this.importBundle(bytes, head)) { pending.delete(head); progress = true; }
+        if (await this.importBundle(bytes, head)) {
+          pending.delete(head);
+          progressed = true;
+          imported++;
+          onProgress?.({ phase: "import", current: imported, total: importTotal, detail: head.slice(0, 8) });
+        }
       }
-      if (!progress) throw new Error("云端增量包缺少前置版本，请恢复缺失的版本包后重试");
+      if (!progressed) throw new Error("云端增量包缺少前置版本，请恢复缺失的版本包后重试");
     }
     return { heads, downloaded };
   }
@@ -338,22 +366,34 @@ export class GitSyncEngine {
     return { oid: await this.commit(merged, [ours, theirs], "合并设备修改"), conflicts: [] };
   }
 
-  async synchronize(transport: GitTransport, resolutions = new Map<string, GitResolution>(), recoveryHead?: string): Promise<GitSyncOutcome> {
+  async synchronize(
+    transport: GitTransport, resolutions = new Map<string, GitResolution>(), recoveryHead?: string,
+    onProgress?: GitEngineProgressListener,
+  ): Promise<GitSyncOutcome> {
     const before = await this.head();
-    const { heads, downloaded } = await this.pull(transport);
+    const { heads, downloaded } = await this.pull(transport, onProgress);
     let after = before;
-    for (const remote of new Set([...(recoveryHead ? [recoveryHead] : []), ...heads])) {
+    const remotes = [...new Set([...(recoveryHead ? [recoveryHead] : []), ...heads])];
+    if (!remotes.length) onProgress?.({ phase: "merge", current: 0, total: 0 });
+    for (const [index, remote] of remotes.entries()) {
+      onProgress?.({ phase: "merge", current: index, total: remotes.length, detail: remote.slice(0, 8) });
       const merged = await this.merge(after, remote, resolutions);
       if (merged.conflicts.length) return { before, after: before, uploaded: 0, downloaded, conflicts: merged.conflicts, remoteHeads: heads };
       after = merged.oid;
+      onProgress?.({ phase: "merge", current: index + 1, total: remotes.length, detail: remote.slice(0, 8) });
     }
     let uploaded = 0;
     if (!heads.includes(after)) {
+      onProgress?.({ phase: "pack", current: 0, total: 1, detail: after.slice(0, 8) });
       const history = await git.log({ ...this.args, ref: after });
       const base = history.find((entry) => heads.includes(entry.oid))?.oid;
-      await transport.upload(after, await this.bundle(after, base));
+      const bundle = await this.bundle(after, base);
+      onProgress?.({ phase: "pack", current: 1, total: 1, detail: after.slice(0, 8) });
+      onProgress?.({ phase: "upload", current: 0, total: 1, detail: after.slice(0, 8) });
+      await transport.upload(after, bundle);
+      onProgress?.({ phase: "upload", current: 1, total: 1, detail: after.slice(0, 8) });
       uploaded = 1;
-    }
+    } else onProgress?.({ phase: "upload", current: 0, total: 0 });
     // The live-vault layer advances HEAD only after a durable application journal.
     return { before, after, uploaded, downloaded, conflicts: [], remoteHeads: heads };
   }

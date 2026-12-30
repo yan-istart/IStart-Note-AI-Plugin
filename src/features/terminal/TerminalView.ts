@@ -21,7 +21,7 @@ export class TerminalView extends ItemView {
   private statusEl!: HTMLElement;
   private progressEl!: HTMLElement;
   private progressLabel!: HTMLElement;
-  private progressBar!: HTMLElement;
+  private progressBar!: HTMLProgressElement;
   private termBox!: HTMLElement;
   private directory!: HTMLSelectElement;
   private term?: Terminal;
@@ -52,7 +52,7 @@ export class TerminalView extends ItemView {
 
     this.body.createEl("h4", { text: "终端" });
     this.body.createEl("p", {
-      text: "内嵌控制台:直接在当前笔记目录或 Vault 根运行 opencode、codex 等命令行工具。首次使用会自动检查环境并安装终端服务(进度见下方),安装过程透明、可复用已有环境。",
+      text: "在当前笔记目录或 Vault 根运行命令。首次使用会检查并安装本机终端服务。",
       cls: "istart-terminal-note",
     });
 
@@ -79,8 +79,10 @@ export class TerminalView extends ItemView {
     this.progressEl = this.body.createDiv({ cls: "istart-terminal-progress" });
     this.progressEl.hide();
     this.progressLabel = this.progressEl.createSpan({ cls: "istart-terminal-progress-label" });
-    const progressTrack = this.progressEl.createDiv({ cls: "istart-terminal-progress-track" });
-    this.progressBar = progressTrack.createDiv({ cls: "istart-terminal-progress-bar" });
+    this.progressBar = this.progressEl.createEl("progress", {
+      cls: "istart-sync-progress-bar",
+      attr: { max: "100", "aria-label": "终端环境准备进度" },
+    });
 
     this.statusEl = this.body.createDiv({ cls: "istart-terminal-status", attr: { role: "status", "aria-live": "polite" } });
     this.setStatusText("等待启动");
@@ -117,7 +119,9 @@ export class TerminalView extends ItemView {
   private renderProgress(progress: EnvProgress): void {
     this.progressEl.show();
     this.progressLabel.setText(progress.detail);
-    this.progressBar.style.width = `${Math.min(100, Math.max(0, progress.percent))}%`;
+    const percent = Math.min(100, Math.max(0, progress.percent));
+    this.progressBar.value = percent;
+    this.progressBar.setAttribute("aria-valuetext", `${progress.detail}，${percent}%`);
     if (progress.step === "ready" || progress.step === "failed") this.progressEl.hide();
   }
 

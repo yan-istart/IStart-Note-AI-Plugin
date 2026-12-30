@@ -244,4 +244,20 @@ describe("file restore boundaries", () => {
     expect(await service.restore("", true)).toMatchObject({ downloaded: 0, skipped: 1 });
     expect(a.content("custom-config/plugins/istart-note-ai/main.js")).toBe("installed");
   });
+
+  it("reports scan and per-file transfer progress with Chinese action labels", async () => {
+    const a = device();
+    a.note("local.md", "local");
+    remote("remote.md", "remote");
+    const events: { phase: string; label: string; detail?: string; current?: number; total?: number }[] = [];
+    const result = await new BaiduSyncService(a.app, a.config).sync("", {}, (event) => events.push(event));
+    expect(result.uploaded).toBe(1);
+    expect(result.downloaded).toBe(1);
+    expect(events.map((event) => event.phase)).toEqual(expect.arrayContaining([
+      "meta", "scan-local", "scan-remote", "plan", "transfer", "save-meta",
+    ]));
+    expect(events.filter((event) => event.phase === "transfer" && event.detail).map((event) => `${event.label}:${event.detail}`).sort())
+      .toEqual(["上传:local.md", "下载:remote.md"]);
+    expect(events.filter((event) => event.phase === "transfer" && event.detail).map((event) => event.total)).toEqual([2, 2]);
+  });
 });

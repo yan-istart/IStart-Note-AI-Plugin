@@ -11,6 +11,9 @@ import { WORKBENCH_VIEWS } from "../workbench/WorkbenchController";
 import { destructiveButton } from "../../ui/compat";
 import { openFileConflicts } from "./FileConflictModal";
 import { bindSidebarViewport } from "../../ui/SidebarViewport";
+import { mountSyncProgressPanel, SyncProgressPanel } from "./SyncProgressPanel";
+import { fileProgress } from "./SyncProgress";
+import type { SyncRunStatus } from "./SyncProgressHub";
 
 export const SYNC_VIEW_TYPE = WORKBENCH_VIEWS.sync;
 
@@ -31,6 +34,9 @@ export class BaiduSyncView extends ItemView {
   private renderGeneration = 0;
   private unmountChanges?: () => void;
   private cleanupViewport?: () => void;
+  private unmountProgress?: () => void;
+  private progressPanel?: SyncProgressPanel;
+  private lastProgressStatus: SyncRunStatus = "idle";
   private advancedOpen = false;
   private historyOpen = !Platform.isMobile;
   private scopeOpen = !Platform.isMobile;
@@ -46,17 +52,42 @@ export class BaiduSyncView extends ItemView {
 
   onOpen(): Promise<void> {
     this.viewIsOpen = true;
+    this.lastProgressStatus = this.plugin.syncProgress.state.status;
     this.render();
+    this.unmountProgress = this.plugin.syncProgress.subscribe(() => this.onSyncProgress());
     this.cleanupViewport = bindSidebarViewport(this.contentEl);
     return Promise.resolve();
   }
 
   onClose(): Promise<void> {
     this.unmountChanges?.();
+    this.unmountProgress?.();
     this.cleanupViewport?.();
     this.viewIsOpen = false;
     this.renderGeneration++;
     return Promise.resolve();
+  }
+
+  private onSyncProgress(): void {
+    if (!this.viewIsOpen) return;
+    const state = this.plugin.syncProgress.state;
+    const finished = this.lastProgressStatus === "running" && state.status !== "running";
+    this.lastProgressStatus = state.status;
+    if (finished) { this.render(); return; }
+    this.progressPanel?.update(state);
+    this.setSyncBusy(state.status === "running");
+  }
+
+  private setSyncBusy(busy: boolean): void {
+    for (const button of Array.from(this.contentEl.querySelectorAll<HTMLButtonElement>(".istart-sync-btn, .istart-sync-btn-cta, .istart-sync-small-btn"))) {
+      button.disabled = busy;
+    }
+  }
+
+  private mountProgress(root: HTMLElement): void {
+    this.progressPanel = mountSyncProgressPanel(root.createDiv());
+    this.progressPanel.update(this.plugin.syncProgress.state);
+    this.setSyncBusy(this.plugin.syncProgress.busy);
   }
 
   private settingsKey(): string {
@@ -96,7 +127,9 @@ export class BaiduSyncView extends ItemView {
       text: cfg.syncEngine === "git" ? "Git 版本同步" : "文件同步",
       cls: "istart-sync-mode",
     });
-    root.createEl("p", { text: "存储服务：百度网盘", cls: "istart-sync-hint" });
+    const meta = root.createDiv({ cls: "istart-sync-meta" });
+    meta.createSpan({ text: "存储服务：百度网盘" });
+    if (cfg.syncEngine === "git") meta.createSpan({ text: cfg.autoSync ? "前台自动同步已开启" : "自动同步已关闭" });
     if (!cfg.enabled || !cfg.accessToken) {
       root.createEl("p", {
         text: "请先在设置 → 数据同步中启用 IStart 数据同步，并在百度网盘配置中完成授权。",
@@ -108,12 +141,13 @@ export class BaiduSyncView extends ItemView {
 
     if (cfg.syncEngine === "git") {
       const service = new BaiduGitSyncService(this.app, cfg);
-      root.createEl("p", { text: cfg.autoSync ? "前台自动同步已开启" : "自动同步已关闭", cls: "istart-sync-hint" });
       const buttons = root.createDiv({ cls: "istart-sync-btn-row" });
       this.makeBtn(buttons, "手动同步整库", "cta", () => {
-        void runGitSync(this.app, cfg, () => this.plugin.saveSettings()).then(() => this.render());
+        if (this.plugin.syncProgress.busy) return;
+        void runGitSync(this.app, cfg, () => this.plugin.saveSettings(), new Map(), this.plugin.syncProgress);
       });
       this.makeBtn(buttons, "整库版本历史", "default", () => new GitHistoryModal(this.app, cfg, () => this.render()).open());
+      this.mountProgress(root);
       const scope = root.createEl("details", { cls: "istart-sync-scope" });
       scope.open = this.scopeOpen;
       scope.createEl("summary", { text: "同步范围与说明" });
@@ -132,7 +166,10 @@ export class BaiduSyncView extends ItemView {
         if (!this.viewIsOpen || generation !== this.renderGeneration) return;
         if (!entries.length) history.createEl("p", { text: "尚无提交，点击手动同步整库保存第一个版本。" });
         for (const entry of entries.slice(0, 10)) {
-          history.createDiv({ cls: "istart-sync-file-row", text: `${entry.oid.slice(0, 8)} · ${entry.message} · ${new Date(entry.timestamp).toLocaleString()}` });
+          const row = history.createDiv({ cls: "istart-sync-history-row" });
+          row.createSpan({ text: entry.oid.slice(0, 8), cls: "istart-sync-history-oid" });
+          row.createSpan({ text: entry.message, cls: "istart-sync-history-message", attr: { title: entry.message } });
+          row.createSpan({ text: new Date(entry.timestamp).toLocaleString(), cls: "istart-sync-history-time" });
         }
       }).catch((error: Error) => {
         if (this.viewIsOpen && generation === this.renderGeneration) history.createEl("p", { text: error.message });
@@ -150,6 +187,7 @@ export class BaiduSyncView extends ItemView {
 
     this.makeBtn(btnRow, "双向同步", "cta", () => { void this.runSync(); });
     this.makeBtn(btnRow, "扫描状态", "default", () => { void this.scan(); });
+    this.mountProgress(root);
     const advanced = root.createEl("details", { cls: "istart-sync-advanced" });
     advanced.open = this.advancedOpen;
     advanced.createEl("summary", { text: "备份与恢复" });
@@ -167,7 +205,7 @@ export class BaiduSyncView extends ItemView {
       });
     }
 
-    if (this.isScanning) {
+    if (this.isScanning && this.plugin.syncProgress.state.status !== "running") {
       root.createEl("p", { text: "扫描中...", cls: "istart-sync-status-msg" });
       return;
     }
@@ -241,17 +279,23 @@ export class BaiduSyncView extends ItemView {
     if (!cfg.enabled || !cfg.accessToken || cfg.syncEngine === "git") return;
     const scanSettingsKey = this.settingsKey();
 
+    if (this.plugin.syncProgress.busy) return;
     this.isScanning = true;
+    this.plugin.syncProgress.begin("files", "正在扫描同步状态");
     this.render();
 
     try {
       const service = new BaiduSyncService(this.app, cfg);
+      this.plugin.syncProgress.report(fileProgress("prepare", "校验授权"));
       const tokenOk = await service.ensureValidToken();
-      if (!tokenOk) { new Notice("Token 已过期，请重新授权"); return; }
+      if (!tokenOk) { new Notice("Token 已过期，请重新授权"); this.plugin.syncProgress.fail("Token 已过期，请重新授权"); return; }
       await this.plugin.saveSettings();
 
-      const plans = await service.scan();
-      if (scanSettingsKey !== this.settingsKey()) return;
+      const plans = await service.scan("", (event) => this.plugin.syncProgress.report(event));
+      if (scanSettingsKey !== this.settingsKey()) {
+        this.plugin.syncProgress.fail("同步设置已变化，请重新扫描");
+        return;
+      }
       this.statusList = plans.map((p) => ({
         path: p.path,
         action: p.action,
@@ -259,8 +303,11 @@ export class BaiduSyncView extends ItemView {
         remoteMtime: p.remoteMtime,
       }));
       this.lastScanTime = new Date();
+      this.plugin.syncProgress.succeed(plans.length ? `扫描完成，共 ${plans.length} 个文件` : "扫描完成");
     } catch (e) {
-      new Notice("扫描失败：" + (e as Error).message);
+      const message = (e as Error).message;
+      this.plugin.syncProgress.fail(message);
+      new Notice("扫描失败：" + message);
     } finally {
       this.isScanning = false;
       this.render();
@@ -268,45 +315,59 @@ export class BaiduSyncView extends ItemView {
   }
 
   async forceBackup() {
+    if (this.plugin.syncProgress.busy) return;
     const cfg = this.plugin.settings.baiduSync;
     const service = new BaiduSyncService(this.app, cfg);
+    this.plugin.syncProgress.begin("files", "正在强制备份");
     const tokenOk = await service.ensureValidToken();
-    if (!tokenOk) { new Notice("Token 已过期，请重新授权"); return; }
+    if (!tokenOk) { this.plugin.syncProgress.fail("Token 已过期，请重新授权"); new Notice("Token 已过期，请重新授权"); return; }
 
-    const notice = new Notice("强制备份中...", 0);
-    const result = await service.backup("", (c, t, f) =>
-      notice.setMessage(`备份 (${c}/${t})：${f.split("/").pop()}`)
-    );
-    notice.hide();
-    new Notice(`备份完成：上传 ${result.uploaded}，跳过 ${result.skipped}，失败 ${result.failed}`);
-    await this.scan();
+    try {
+      const result = await service.backup("", (event) => this.plugin.syncProgress.report(event));
+      const summary = `备份完成：上传 ${result.uploaded}，跳过 ${result.skipped}，失败 ${result.failed}`;
+      this.plugin.syncProgress.succeed(summary);
+      new Notice(summary);
+      await this.scan();
+    } catch (error) {
+      const message = (error as Error).message;
+      this.plugin.syncProgress.fail(message);
+      new Notice(`备份失败：${message}`);
+    }
   }
 
   async forceUpdate() {
+    if (this.plugin.syncProgress.busy) return;
     const cfg = this.plugin.settings.baiduSync;
     const service = new BaiduSyncService(this.app, cfg);
+    this.plugin.syncProgress.begin("files", "正在强制更新");
     const tokenOk = await service.ensureValidToken();
-    if (!tokenOk) { new Notice("Token 已过期，请重新授权"); return; }
+    if (!tokenOk) { this.plugin.syncProgress.fail("Token 已过期，请重新授权"); new Notice("Token 已过期，请重新授权"); return; }
 
-    const notice = new Notice("强制更新中...", 0);
-    const result = await service.restore("", true, (c, t, f) =>
-      notice.setMessage(`更新 (${c}/${t})：${f.split("/").pop()}`)
-    );
-    notice.hide();
-    new Notice(`更新完成：下载 ${result.downloaded}，跳过 ${result.skipped}，失败 ${result.failed}`);
-    await this.scan();
+    try {
+      const result = await service.restore("", true, (event) => this.plugin.syncProgress.report(event));
+      const summary = `更新完成：下载 ${result.downloaded}，跳过 ${result.skipped}，失败 ${result.failed}`;
+      this.plugin.syncProgress.succeed(summary);
+      new Notice(summary);
+      await this.scan();
+    } catch (error) {
+      const message = (error as Error).message;
+      this.plugin.syncProgress.fail(message);
+      new Notice(`更新失败：${message}`);
+    }
   }
 
   async runSync() {
+    if (this.plugin.syncProgress.busy) return;
     const cfg = this.plugin.settings.baiduSync;
     const service = new BaiduSyncService(this.app, cfg);
+    this.plugin.syncProgress.begin("files", "正在双向同步");
+    this.plugin.syncProgress.report(fileProgress("prepare", "校验授权"));
     const tokenOk = await service.ensureValidToken();
-    if (!tokenOk) { new Notice("Token 已过期，请重新授权"); return; }
+    if (!tokenOk) { this.plugin.syncProgress.fail("Token 已过期，请重新授权"); new Notice("Token 已过期，请重新授权"); return; }
 
-    const notice = new Notice("同步中...", 0);
     try {
-      const result = await service.sync("", { conflictStrategy: "ask" }, (msg) =>
-        notice.setMessage(`${msg}`)
+      const result = await service.sync("", { conflictStrategy: "ask" }, (event) =>
+        this.plugin.syncProgress.report(event)
       );
 
       const parts = [
@@ -315,11 +376,16 @@ export class BaiduSyncView extends ItemView {
         result.conflicts.length && `冲突 ${result.conflicts.length}`,
         result.failed && `失败 ${result.failed}`,
       ].filter(Boolean).join("  ");
-      new Notice(parts ? `同步完成：${parts}` : "已是最新");
+      const summary = parts ? `同步完成：${parts}` : "已是最新";
+      this.plugin.syncProgress.succeed(summary);
+      new Notice(summary);
       await this.scan();
       if (result.conflicts.length) await this.openConflicts();
-    } catch (error) { new Notice(`同步失败：${(error as Error).message}`); }
-    finally { notice.hide(); }
+    } catch (error) {
+      const message = (error as Error).message;
+      this.plugin.syncProgress.fail(message);
+      new Notice(`同步失败：${message}`);
+    }
   }
 
   async forceOverwrite() {
@@ -348,26 +414,32 @@ export class BaiduSyncView extends ItemView {
     });
 
     if (!confirmed) return;
+    if (this.plugin.syncProgress.busy) return;
 
-    const notice = new Notice("强制覆盖：清理本地...", 0);
+    this.plugin.syncProgress.begin("files", "正在强制覆盖");
 
     // 删除本地文件(走回收站,尊重用户删除偏好)
     const files = this.app.vault.getFiles().filter(
       (f) => !f.path.split("/").some((p) => p.startsWith("."))
     );
-    for (const f of files) {
-      try { await this.app.fileManager.trashFile(f); } catch { /* ignore */ }
+    for (const [index, file] of files.entries()) {
+      this.plugin.syncProgress.report(fileProgress("scan-local", "清理本地文件", {
+        current: index + 1, total: files.length, detail: file.path,
+      }));
+      try { await this.app.fileManager.trashFile(file); } catch { /* ignore */ }
     }
 
-    // 从云端恢复
-    notice.setMessage("强制覆盖：从云端恢复...");
-    const result = await service.restore("", true, (c, t, file) => {
-      notice.setMessage(`恢复中 (${c}/${t})：${file.split("/").pop()}`);
-    });
-    notice.hide();
-
-    new Notice(`强制覆盖完成：恢复 ${result.downloaded} 个文件`);
-    await this.scan();
+    try {
+      const result = await service.restore("", true, (event) => this.plugin.syncProgress.report(event));
+      const summary = `强制覆盖完成：恢复 ${result.downloaded} 个文件`;
+      this.plugin.syncProgress.succeed(summary);
+      new Notice(summary);
+      await this.scan();
+    } catch (error) {
+      const message = (error as Error).message;
+      this.plugin.syncProgress.fail(message);
+      new Notice(`强制覆盖失败：${message}`);
+    }
   }
 
   private async uploadOne(path: string) {
@@ -435,12 +507,13 @@ export class BaiduSyncView extends ItemView {
     const btn = container.createEl("button", {
       text,
       cls: type === "cta" ? "istart-sync-btn-cta" : "istart-sync-btn",
+      attr: { type: "button" },
     });
     btn.addEventListener("click", onClick);
   }
 
   private makeSmallBtn(container: HTMLElement, text: string, onClick: () => void) {
-    const btn = container.createEl("button", { text, cls: "istart-sync-small-btn" });
+    const btn = container.createEl("button", { text, cls: "istart-sync-small-btn", attr: { type: "button" } });
     btn.addEventListener("click", onClick);
   }
 

@@ -435,6 +435,26 @@ describe("mobile adapter and live-vault application", () => {
     expect(next.baiduSync.autoBackup).toBe(false);
   });
 
+  it("reports counted snapshot, download and apply progress with the current file or bundle", async () => {
+    const a = device(), b = device();
+    await a.note("Knowledge/a.md", "from a");
+    await a.note("Writing/b.md", "from a too");
+    const first: { phase: string; detail?: string; current?: number; total?: number }[] = [];
+    await a.service().sync(undefined, (event) => first.push(event));
+    expect(first.some((event) => event.phase === "prepare")).toBe(true);
+    expect(first.filter((event) => event.phase === "snapshot").map((event) => event.detail).filter(Boolean))
+      .toEqual(["Knowledge/a.md", "Writing/b.md"]);
+    expect(first.some((event) => event.phase === "upload" && event.total === 1)).toBe(true);
+
+    const incoming: typeof first = [];
+    await b.service().sync(undefined, (event) => incoming.push(event));
+    expect(incoming.some((event) => event.phase === "list")).toBe(true);
+    expect(incoming.some((event) => event.phase === "download" && (event.total ?? 0) >= 1)).toBe(true);
+    expect(incoming.filter((event) => event.phase === "apply").map((event) => event.detail).filter(Boolean).sort())
+      .toEqual(["Knowledge/a.md", "Writing/b.md"]);
+    expect(await b.content("Knowledge/a.md")).toBe("from a");
+  });
+
   it("uses Git for new installations, keeps old file-sync vaults, and requires explicit automation opt-in", () => {
     expect(loadBaiduSyncConfig().syncEngine).toBe("git");
     expect(loadBaiduSyncConfig({ enabled: true }).syncEngine).toBe("files");

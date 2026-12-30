@@ -11,7 +11,11 @@ export function mountGitChangesPanel(root: HTMLElement, controller: GitChangesCo
     if (controller.error) { summary.setText(`读取失败：${controller.error}`); return; }
     const status = controller.status;
     if (!status) { summary.setText(controller.scanning ? "正在扫描本地文件…" : "等待扫描"); return; }
-    summary.createEl("p", { text: `新增 ${status.changes.filter(c => c.status === "added").length} · 修改 ${status.changes.filter(c => c.status === "modified").length} · 删除 ${status.changes.filter(c => c.status === "deleted").length}${controller.scanning ? " · 刷新中…" : ""}` });
+    const badges = summary.createDiv({ cls: "istart-sync-summary" });
+    badges.createSpan({ text: `新增 ${status.changes.filter(c => c.status === "added").length}`, cls: "istart-sync-badge istart-sync-badge-upload" });
+    badges.createSpan({ text: `修改 ${status.changes.filter(c => c.status === "modified").length}`, cls: "istart-sync-badge istart-sync-badge-conflict" });
+    badges.createSpan({ text: `删除 ${status.changes.filter(c => c.status === "deleted").length}`, cls: "istart-sync-badge istart-sync-badge-delete" });
+    if (controller.scanning) badges.createSpan({ text: "刷新中…", cls: "istart-sync-badge istart-sync-badge-download" });
     if (status.recoveryPending) summary.createEl("p", { text: "存在中断的同步，请先执行同步完成恢复。" });
     if (!status.changes.length) { list.setText("相对最近本地版本无改动；云端状态需执行同步确认。"); return; }
     const files = status.changes.filter(c => (kind === "all" || c.status === kind) && c.path.toLowerCase().includes(query));

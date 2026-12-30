@@ -8,6 +8,7 @@ import { BaiduSyncView, SYNC_VIEW_TYPE } from "./features/sync/BaiduSyncView";
 import { BaiduGitSyncModal } from "./features/sync/BaiduGitSyncModal";
 import { BaiduGitSyncService } from "./features/sync/BaiduGitSyncService";
 import { GitChangesController } from "./features/sync/GitChangesController";
+import { SyncProgressHub } from "./features/sync/SyncProgressHub";
 import { loadBaiduSyncConfig } from "./types";
 import { registerAllActions } from "./actions/registry";
 import { ALL_ACTIONS } from "./actions/definitions";
@@ -63,6 +64,7 @@ export default class DeepSeekPlugin extends Plugin {
   private settingsTab?: DeepSeekSettingsTab;
   private automaticSyncRunning = false;
   gitChanges!: GitChangesController;
+  readonly syncProgress = new SyncProgressHub();
   private automaticSyncMessage = "";
 
   async onload() {
@@ -375,29 +377,32 @@ export default class DeepSeekPlugin extends Plugin {
   openDataSyncModal() {
     if (!this.settings.baiduSync.enabled) { new Notice("请先在设置 → 数据同步中启用 IStart 数据同步"); return; }
     if (this.settings.baiduSync.syncEngine === "git") {
-      new BaiduGitSyncModal(this.app, this.settings.baiduSync, () => this.saveSettings()).open();
+      new BaiduGitSyncModal(this.app, this.settings.baiduSync, () => this.saveSettings(), this.syncProgress).open();
       return;
     }
     new BaiduSyncModal(this.app, this.settings.baiduSync, async (accessToken, expiresAt) => {
       this.settings.baiduSync.accessToken = accessToken;
       this.settings.baiduSync.tokenExpiresAt = expiresAt;
       await this.saveSettings();
-    }).open();
+    }, this.syncProgress).open();
   }
 
   private async runAutomaticGitSync() {
     const cfg = this.settings.baiduSync;
     if (!cfg.enabled || cfg.syncEngine !== "git" || !cfg.autoSync || !cfg.accessToken
-      || activeDocument.visibilityState !== "visible" || this.automaticSyncRunning) return;
+      || activeDocument.visibilityState !== "visible" || this.automaticSyncRunning || this.syncProgress.busy) return;
     this.automaticSyncRunning = true;
+    this.syncProgress.begin("git", "正在自动同步");
     try {
-      const result = await new BaiduGitSyncService(this.app, cfg).sync();
+      const result = await new BaiduGitSyncService(this.app, cfg).sync(undefined, (event) => this.syncProgress.report(event));
       await this.saveSettings();
       const message = result.conflicts.length ? "Git 同步存在冲突，请打开同步窗口处理" : "";
+      this.syncProgress.succeed(message || "自动同步完成");
       if (message && message !== this.automaticSyncMessage) new Notice(message);
       this.automaticSyncMessage = message;
     } catch (error) {
       const message = (error as Error).message;
+      this.syncProgress.fail(message);
       if (message !== this.automaticSyncMessage) new Notice(`自动 Git 同步：${message}`);
       this.automaticSyncMessage = message;
     } finally { this.automaticSyncRunning = false; }

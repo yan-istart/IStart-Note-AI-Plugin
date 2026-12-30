@@ -3,6 +3,7 @@ import { BaiduSyncConfig, DeepSeekSettings, SyncableConfig } from "../../types";
 import { BaiduPanClient } from "./BaiduPanClient";
 import { BaiduSyncMeta, SyncAction, SyncPlan } from "./BaiduSyncMeta";
 import { withFileSyncLock } from "./FileSyncLock";
+import { SyncProgressListener, fileProgress, reportSyncProgress, syncActionLabel } from "./SyncProgress";
 import {
   CONFIG_FILENAME, configRemotePath, controlDir, CONTROL_PATH_PATTERN,
   legacyConfigRemotePath, legacyMetaRemotePath, META_FILENAME, metaRemotePath,
@@ -29,34 +30,37 @@ export class BaiduSyncService {
 
   // ── 双向同步（核心） ───────────────────────────────────────
 
-  async sync(localFolder = "", options: FileSyncOptions = {}, onProgress?: (msg: string) => void): Promise<SyncResult> {
+  async sync(localFolder = "", options: FileSyncOptions = {}, onProgress?: SyncProgressListener): Promise<SyncResult> {
     return withFileSyncLock(this.app, () => this.syncInternal(localFolder, options, onProgress));
   }
 
   private async syncInternal(
     localFolder = "",
     options: FileSyncOptions = {},
-    onProgress?: (msg: string) => void
+    onProgress?: SyncProgressListener
   ): Promise<SyncResult> {
     const result: SyncResult = { uploaded: 0, downloaded: 0, conflicts: [], deleted: 0, skipped: 0, failed: 0, errors: [] };
     const { conflictStrategy = "ask", deleteRemoteOnLocalDelete = false } = options;
 
-    onProgress?.("读取同步元数据...");
+    reportSyncProgress(onProgress, fileProgress("meta", "读取同步记录"));
     const meta = await this.loadMeta();
 
-    onProgress?.("扫描本地文件...");
+    reportSyncProgress(onProgress, fileProgress("scan-local", "扫描本地文件"));
     const localFiles = this.buildLocalFileMap(localFolder);
+    reportSyncProgress(onProgress, fileProgress("scan-local", "扫描本地文件", { current: localFiles.size, total: localFiles.size }));
 
-    onProgress?.("扫描远端文件...");
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件"));
     const remoteRoot = this.remoteRoot(localFolder);
     await this.client.mkdir(remoteRoot);
     const remoteFiles = await this.buildRemoteFileMap(remoteRoot);
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件", { current: remoteFiles.size, total: remoteFiles.size }));
 
-    onProgress?.("计算同步计划...");
+    reportSyncProgress(onProgress, fileProgress("plan", "计算同步计划"));
     const plans = meta.buildSyncPlan(localFiles, remoteFiles);
 
     const total = plans.filter((p) => p.action !== SyncAction.Unchanged).length;
     let done = 0;
+    reportSyncProgress(onProgress, fileProgress("transfer", "传输文件", { current: 0, total }));
 
     for (const plan of plans) {
       if (plan.action === SyncAction.Unchanged || this.shouldIgnorePath(plan.path, 0)) {
@@ -65,7 +69,9 @@ export class BaiduSyncService {
       }
 
       done++;
-      onProgress?.(`(${done}/${total}) [${plan.action}] ${plan.path}`);
+      reportSyncProgress(onProgress, fileProgress("transfer", syncActionLabel(plan.action), {
+        current: done, total, detail: plan.path,
+      }));
 
       try {
         switch (plan.action) {
@@ -106,7 +112,7 @@ export class BaiduSyncService {
       }
     }
 
-    onProgress?.("保存同步元数据...");
+    reportSyncProgress(onProgress, fileProgress("save-meta", "保存同步记录"));
     await this.saveMeta(meta);
 
     return result;
@@ -114,22 +120,25 @@ export class BaiduSyncService {
 
   // ── 纯备份（只上传，不下载） ───────────────────────────────
 
-  async backup(localFolder = "", onProgress?: (current: number, total: number, file: string) => void): Promise<SyncResult> {
+  async backup(localFolder = "", onProgress?: SyncProgressListener): Promise<SyncResult> {
     return withFileSyncLock(this.app, () => this.backupInternal(localFolder, onProgress));
   }
 
   private async backupInternal(
     localFolder = "",
-    onProgress?: (current: number, total: number, file: string) => void
+    onProgress?: SyncProgressListener
   ): Promise<SyncResult> {
     const result: SyncResult = { uploaded: 0, downloaded: 0, conflicts: [], deleted: 0, skipped: 0, failed: 0, errors: [] };
 
+    reportSyncProgress(onProgress, fileProgress("meta", "读取同步记录"));
     const meta = await this.loadMeta();
+    reportSyncProgress(onProgress, fileProgress("scan-local", "扫描本地文件"));
     const localFiles = this.buildLocalFileMap(localFolder);
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件"));
     const remoteRoot = this.remoteRoot(localFolder);
     await this.client.mkdir(remoteRoot);
     const remoteFiles = await this.buildRemoteFileMap(remoteRoot);
-
+    reportSyncProgress(onProgress, fileProgress("plan", "计算同步计划"));
     const plans = meta.buildSyncPlan(localFiles, remoteFiles);
     const uploadPlans = plans.filter((p) =>
       p.action === SyncAction.Upload ||
@@ -138,9 +147,10 @@ export class BaiduSyncService {
     );
 
     let done = 0;
+    reportSyncProgress(onProgress, fileProgress("transfer", "上传文件", { current: 0, total: uploadPlans.length }));
     for (const plan of uploadPlans) {
       done++;
-      onProgress?.(done, uploadPlans.length, plan.path);
+      reportSyncProgress(onProgress, fileProgress("transfer", "上传", { current: done, total: uploadPlans.length, detail: plan.path }));
       try {
         await this.doUpload(plan, meta, result);
       } catch (err) {
@@ -150,6 +160,7 @@ export class BaiduSyncService {
     }
 
     result.skipped = plans.length - uploadPlans.length;
+    reportSyncProgress(onProgress, fileProgress("save-meta", "保存同步记录"));
     await this.saveMeta(meta);
 
     return result;
@@ -157,21 +168,23 @@ export class BaiduSyncService {
 
   // ── 恢复（只下载） ─────────────────────────────────────────
 
-  async restore(localFolder = "", overwrite = false, onProgress?: (current: number, total: number, file: string) => void): Promise<SyncResult> {
+  async restore(localFolder = "", overwrite = false, onProgress?: SyncProgressListener): Promise<SyncResult> {
     return withFileSyncLock(this.app, () => this.restoreInternal(localFolder, overwrite, onProgress));
   }
 
   private async restoreInternal(
     localFolder = "",
     overwrite = false,
-    onProgress?: (current: number, total: number, file: string) => void
+    onProgress?: SyncProgressListener
   ): Promise<SyncResult> {
     const result: SyncResult = { uploaded: 0, downloaded: 0, conflicts: [], deleted: 0, skipped: 0, failed: 0, errors: [] };
 
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件"));
     const remoteRoot = this.remoteRoot(localFolder);
     const remoteFiles = await this.client.listAllFiles(remoteRoot, true);
     const root = this.config.remotePath.replace(/\/+$/, "");
     const total = remoteFiles.filter((f) => !f.isdir).length;
+    reportSyncProgress(onProgress, fileProgress("transfer", "下载文件", { current: 0, total }));
 
     let done = 0;
     for (const entry of remoteFiles) {
@@ -180,7 +193,7 @@ export class BaiduSyncService {
       if (!entry.path.startsWith(remoteRoot + "/")) { result.skipped++; continue; }
       const localPath = entry.path.slice(root.length + 1);
       if (this.shouldIgnorePath(localPath, entry.size)) { result.skipped++; continue; }
-      onProgress?.(done, total, localPath);
+      reportSyncProgress(onProgress, fileProgress("transfer", "下载", { current: done, total, detail: localPath }));
 
       if (!overwrite && this.app.vault.getAbstractFileByPath(localPath)) {
         result.skipped++;
@@ -398,9 +411,17 @@ export class BaiduSyncService {
     return map;
   }
 
-  async scan(localFolder = ""): Promise<SyncPlan[]> {
+  async scan(localFolder = "", onProgress?: SyncProgressListener): Promise<SyncPlan[]> {
+    reportSyncProgress(onProgress, fileProgress("meta", "读取同步记录"));
     const meta = await this.loadMeta();
-    return meta.buildSyncPlan(this.buildLocalFileMap(localFolder), await this.buildRemoteFileMap(this.remoteRoot(localFolder)));
+    reportSyncProgress(onProgress, fileProgress("scan-local", "扫描本地文件"));
+    const localFiles = this.buildLocalFileMap(localFolder);
+    reportSyncProgress(onProgress, fileProgress("scan-local", "扫描本地文件", { current: localFiles.size, total: localFiles.size }));
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件"));
+    const remoteFiles = await this.buildRemoteFileMap(this.remoteRoot(localFolder));
+    reportSyncProgress(onProgress, fileProgress("scan-remote", "扫描云端文件", { current: remoteFiles.size, total: remoteFiles.size }));
+    reportSyncProgress(onProgress, fileProgress("plan", "计算同步计划"));
+    return meta.buildSyncPlan(localFiles, remoteFiles);
   }
 
   private async buildRemoteFileMap(remoteRoot: string): Promise<Map<string, number>> {
